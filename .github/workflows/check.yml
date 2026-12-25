@@ -50,3 +50,57 @@ jobs:
           path: output/FlowMoney-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+  sign:
+    needs: android
+    if: github.repository == 'Eeeeaasy/FlowMoney' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: windows-2022
+    timeout-minutes: 10
+    environment: apk-signing
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: flowmoney-ci-debug
+          path: input
+      - name: Prepare APK signer
+        shell: pwsh
+        run: |
+          if (!(Test-Path "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar")) {
+            & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" "build-tools;35.0.0"
+          }
+      - name: Sign with the existing FlowMoney certificate
+        shell: pwsh
+        env:
+          FLOW_KEYSTORE_B64: ${{ secrets.FLOW_KEYSTORE_B64 }}
+          FLOW_STORE_PASSWORD: ${{ secrets.FLOW_STORE_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $store = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString() + '.p12')
+          $signer = "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar"
+          try {
+            [IO.File]::WriteAllBytes($store, [Convert]::FromBase64String($env:FLOW_KEYSTORE_B64))
+            Remove-Item Env:FLOW_KEYSTORE_B64
+            java -jar $signer sign --ks $store --ks-pass env:FLOW_STORE_PASSWORD --out FlowMoney.apk input/FlowMoney-debug.apk
+            if ($LASTEXITCODE) { throw 'Signing failed' }
+          } finally {
+            Remove-Item -LiteralPath $store -Force -ErrorAction SilentlyContinue
+          }
+      - name: Verify v0.25 certificate and publish checksum
+        shell: pwsh
+        run: |
+          $cert = java -jar "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" verify --print-certs FlowMoney.apk
+          if ($LASTEXITCODE) { throw 'APK verification failed' }
+          $fingerprints = @($cert | Where-Object { $_ -match '^Signer #\d+ certificate SHA-256 digest:' })
+          if ($fingerprints.Count -ne 1 -or $fingerprints[0] -ne 'Signer #1 certificate SHA-256 digest: 3795f90cded5290cae1239b7151635971ac13807bbbad21a205b1fb8db302330') {
+            throw 'Unexpected signing certificate'
+          }
+          Write-Output $fingerprints[0]
+          $hash = (Get-FileHash FlowMoney.apk).Hash
+          "FlowMoney.apk SHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: FlowMoney-signed
+          path: FlowMoney.apk
+          if-no-files-found: error
+          retention-days: 30

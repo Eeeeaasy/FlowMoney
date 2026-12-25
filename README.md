@@ -44,6 +44,10 @@
 
 如果显示「已开启 · 未连接」，请停留在详情页，点击后最多等待 8 秒。系统在此期间重新绑定即可继续识别。系统强行停止应用、重启设备或关闭授权后，可能需要手动重新开启。稳定模式不能替代无障碍授权。
 
+## 安装最新自动构建
+
+登录 GitHub，在 [Actions](https://github.com/Eeeeaasy/FlowMoney/actions/workflows/check.yml) 打开 main 分支最近一次成功的推送构建，下载 **FlowMoney-signed**，解压并安装 FlowMoney.apk。该包沿用 v0.25 签名，安装前建议备份。请勿使用临时签名的 flowmoney-ci-debug 覆盖安装，也无需卸载旧版。
+
 ## 构建与测试
 
 ### 网页预览
