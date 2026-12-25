@@ -15,6 +15,18 @@ import java.io.*;
 
 public class Main extends Activity {
  public static class Confirm extends Main {
+  private long frameId=-1;
+  void frameReady(long id){
+   frameId=id;
+   if(id>=0&&!isFinishing()&&!isDestroyed()&&web.isShown()&&hasWindowFocus()){
+    Quick.panelResult(id,true);
+    frameId=-1;
+   }
+  }
+  public void onWindowFocusChanged(boolean focused){
+   super.onWindowFocusChanged(focused);
+   if(focused&&frameId>=0)frameReady(frameId);
+  }
   protected void onDestroy(){
    Quick.Update update=Quick.pendingUpdate;
    if(!isChangingConfigurations()&&update!=null&&update.token.equals(getIntent().getStringExtra("scan")))Quick.pendingUpdate=null;
@@ -159,6 +171,24 @@ public class Main extends Activity {
     .setType("image/png").putExtra(Intent.EXTRA_TITLE,"流记-"+System.currentTimeMillis()+".png"),1));
   }
   @JavascriptInterface public void coffee(){runOnUiThread(()->startActivity(new Intent(Main.this,Coffee.class)));}
+  @JavascriptInterface public String timings(){
+   return getSharedPreferences("scanTiming",0).getString("recent","");
+  }
+  @JavascriptInterface public void clearTimings(){
+   getSharedPreferences("scanTiming",0).edit().clear().apply();
+  }
+  @JavascriptInterface public void amountVisible(){
+   if(!(Main.this instanceof Confirm))return;
+   runOnUiThread(()->{
+    if(isFinishing()||isDestroyed())return;
+    long id=getIntent().getLongExtra("timingId",-1);
+    web.postVisualStateCallback(id,new WebView.VisualStateCallback(){
+     public void onComplete(long request){
+      ((Confirm)Main.this).frameReady(request);
+     }
+    });
+   });
+  }
   @JavascriptInterface public String scanUpdate(){
    Quick.Update update=Quick.pendingUpdate;
    return Main.this instanceof Confirm&&update!=null&&update.token.equals(getIntent().getStringExtra("scan"))?update.result:null;
@@ -171,6 +201,7 @@ public class Main extends Activity {
    return true;
   }
   @JavascriptInterface public boolean clearLegacy(){
+   clearTimings();
    return getSharedPreferences("book",0).edit().clear().commit();
   }
   @JavascriptInterface public boolean standby(){return Standby.running!=null;}

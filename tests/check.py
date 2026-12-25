@@ -6,8 +6,8 @@ import sys
 root = Path(__file__).resolve().parents[1]
 out = root / "output" / "checks"
 out.mkdir(parents=True, exist_ok=True)
-sources = ["java/" + name + ".java" for name in ("Parse", "Product", "PaidAt", "Details", "ScanGate", "AmountImage")]
-tests = ("ScanGateTest", "ReceiptTest", "AmountImageTest")
+sources = ["java/" + name + ".java" for name in ("Parse", "Product", "PaidAt", "Details", "ScanGate", "ScanTrace", "AmountImage")]
+tests = ("ScanGateTest", "ScanTraceTest", "ReceiptTest", "AmountImageTest")
 subprocess.run(["javac", "-encoding", "UTF-8", "--release", "8", "-d", str(out),
                 *sources, *["tests/" + t + ".java" for t in tests]], cwd=root, check=True)
 for test in tests:

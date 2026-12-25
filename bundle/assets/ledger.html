@@ -734,7 +734,12 @@ function boot(){
   for(const a of b.data)data.push(a)
   if(data.some(a=>!a.uid))persist()
  }
- if(quick){document.body.classList.add('quick');draft=JSON.parse(quick);startDraft();fillScan()}
+ if(quick){document.body.classList.add('quick');draft=JSON.parse(quick);startDraft();fillScan()
+  if(Flow.amountVisible)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const el=mode==='refund'?$('#sheet'):$('#amount')
+   if(el&&el.getClientRects().length&&(mode==='refund'||Number(el.value)>0))Flow.amountVisible()
+  }))
+ }
  else{render();if(Flow.first14()&&(data.length||pending.length))resetBook()}
 }
 try{boot()}catch(e){document.body.textContent='账本未能载入，请重新打开。'}

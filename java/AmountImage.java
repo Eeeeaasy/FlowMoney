@@ -41,6 +41,57 @@ class AmountImage {
   left=spans.get(4)[0]-Math.max(2,pad/3);
   return new int[]{left,Math.max(0,bestStart-pad),Math.min(w,right+pad),Math.min(h,bestEnd+pad)};
  }
+ // Input is the middle half of the normal OCR area. Return a vertical
+ // interval only for a single, prominent, centered line with decimal cents.
+ static int[] priceRows(int[] pixels,int width,int height,int screenWidth){
+  int start=-1, best=0, runnerUp=0, top=0;
+  int[] first=new int[width],last=new int[width];
+  for(int y=0;y<=height;y++){
+   int ink=0;
+   if(y<height){
+    int offset=y*width, base=luma(pixels[offset]);
+    for(int x=0;x<width;x++){
+     if(Math.abs(luma(pixels[offset+x])-base)>95)ink++;
+    }
+   }
+   if(ink>screenWidth/110){
+    if(start<0)start=y;
+    continue;
+   }
+   if(start<0)continue;
+   int row=start,h=y-start;
+   start=-1;
+   if(h*28<screenWidth||h*10>=screenWidth)continue;
+   java.util.Arrays.fill(first,h);
+   java.util.Arrays.fill(last,-1);
+   for(int j=0;j<h;j++){
+    int offset=(row+j)*width,base=luma(pixels[offset]);
+    for(int x=0;x<width;x++){
+     if(Math.abs(luma(pixels[offset+x])-base)<=95)continue;
+     first[x]=Math.min(first[x],j);
+     last[x]=j;
+    }
+   }
+   int left=width,right=0,glyphs=0,dot=-1;
+   for(int x=0;x<width;){
+    if(last[x]<0){x++;continue;}
+    int from=x,lo=h,hi=-1;
+    while(x<width&&last[x]>=0){
+     lo=Math.min(lo,first[x]);hi=Math.max(hi,last[x]);x++;
+    }
+    left=Math.min(left,from);right=x;glyphs++;
+    if((x-from)*100>=3*h&&(x-from)*100<29*h&&(hi-lo+1)*100<32*h&&lo*2>h)dot=glyphs;
+   }
+   if(glyphs<4||glyphs>14||dot!=glyphs-2||left<h/3||width-right<h/3)continue;
+   if(Math.abs(left+right-width)>screenWidth/12)continue;
+   if(h>best){runnerUp=best;best=h;top=row;}else runnerUp=Math.max(runnerUp,h);
+  }
+  if(best==0||runnerUp*5>=best*4)return null;
+  return new int[]{Math.max(0,top-best/3),Math.min(height,top+best+best/3)};
+ }
+ private static int luma(int p){
+  return (299*((p>>16)&255)+587*((p>>8)&255)+114*(p&255)+500)/1000;
+ }
  static int numberStart(int[] pixels,int w,int h){
   int[] count=new int[w],top=new int[w],bottom=new int[w];
   java.util.Arrays.fill(top,h);

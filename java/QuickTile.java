@@ -8,10 +8,11 @@ import android.widget.Toast;
 public class QuickTile extends TileService {
  public void onClick(){
   super.onClick();
-  if(isLocked())unlockAndRun(this::open);else open();
+  long click=android.os.SystemClock.elapsedRealtime();
+  if(isLocked())unlockAndRun(()->open(click));else open(click);
  }
- private void open(){
-  Intent i=new Intent(this,Quick.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+ private void open(long click){
+  Intent i=new Intent(this,Quick.class).putExtra("tileClick",click).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   if(Build.VERSION.SDK_INT>=34)
    startActivityAndCollapse(PendingIntent.getActivity(this,15,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
   else startActivityAndCollapse(i);
