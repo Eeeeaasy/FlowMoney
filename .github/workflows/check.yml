@@ -57,6 +57,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 10
     environment: apk-signing
+    outputs:
+      sha256: ${{ steps.verify.outputs.sha256 }}
     permissions: {}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -87,6 +89,7 @@ jobs:
             Remove-Item -LiteralPath $store -Force -ErrorAction SilentlyContinue
           }
       - name: Verify v0.25 certificate and publish checksum
+        id: verify
         shell: pwsh
         run: |
           $cert = java -jar "$env:ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" verify --print-certs FlowMoney.apk
@@ -97,6 +100,7 @@ jobs:
           }
           Write-Output $fingerprints[0]
           $hash = (Get-FileHash FlowMoney.apk).Hash
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
           "FlowMoney.apk SHA-256: $hash" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -104,3 +108,42 @@ jobs:
           path: FlowMoney.apk
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: sign
+    if: github.repository == 'Eeeeaasy/FlowMoney' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: flowmoney-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: FlowMoney-signed
+      - name: Publish signed APK to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_SHA256: ${{ needs.sign.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          digest=$(sha256sum FlowMoney.apk | cut -d' ' -f1)
+          test "$digest" = "${EXPECTED_SHA256,,}"
+          tag="build-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
+          latest=true
+          # An older run finishing late must not replace a newer main build.
+          current=$(gh release list --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [[ "$current" =~ ^build-([0-9]+)- ]] && (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER )); then
+            latest=false
+          fi
+          if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            latest=false
+          fi
+          printf '点击下方 **FlowMoney.apk** 下载安装。沿用 v0.25 签名，安装前建议备份账本。\n\n[构建记录](%s/%s/actions/runs/%s) · [提交 %s](%s/%s/commit/%s)\n\nSHA-256 `%s`\n' \
+            "$GITHUB_SERVER_URL" "$GH_REPO" "$GITHUB_RUN_ID" "${GITHUB_SHA:0:7}" "$GITHUB_SERVER_URL" "$GH_REPO" "$GITHUB_SHA" "$digest" > notes.md
+          gh release create "$tag" FlowMoney.apk --target "$GITHUB_SHA" \
+            --title "流记 · 自动构建 #$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            --notes-file notes.md --latest="$latest"
+          echo "[下载 FlowMoney.apk]($GITHUB_SERVER_URL/$GH_REPO/releases/download/$tag/FlowMoney.apk)" >> "$GITHUB_STEP_SUMMARY"

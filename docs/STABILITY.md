@@ -19,7 +19,8 @@ flowchart TD
 1. 执行 `python -X utf8 tests/check.py`。ScanGateTest 模拟重复点击、休眠、重连和迟到回调。ReceiptTest 将合成文本传入生产解析器，逐笔核对分、方向、日期时间、商品说明及拒绝状态。
 2. storage.py 从 Main.java 提取 SQL，在临时 SQLite 文件重建缺少 previous 表的旧结构，验证重复初始化、上一版副本、清空和写入失败回滚。事务调度由 Python 模拟，Android 数据库桥接仍需真机验证。
 3. 按 README 构建 APK，运行七组浏览器检查。native 测试从 APK 提取页面，用模拟桥接检查交互。qa 检查 320、360、412 像素宽度和键盘可见时的金额输入框。
-4. GitHub Actions 工作流在 main 推送、拉取请求或手动触发时执行。调试产物 flowmoney-ci-debug 使用临时签名，保留七天。main 推送或在 main 手动运行时，独立签名任务在测试通过后生成 FlowMoney-signed，保留 30 天。签名任务不检出仓库，仅使用 apk-signing 环境的密钥，并校验 v0.25 证书指纹。拉取请求跳过签名。
+4. GitHub Actions 工作流在 main 推送、拉取请求或手动触发时执行。调试产物 flowmoney-ci-debug 使用临时签名，保留七天。main 推送或在 main 手动运行时，独立签名任务在测试通过后生成 FlowMoney-signed，保留 30 天。签名任务不检出仓库，仅使用 apk-signing 环境的密钥，并校验 v0.25 证书指纹。拉取请求跳过签名和发布。
+5. 发布任务独立核对签名任务输出的 SHA-256，匹配后将 FlowMoney.apk 发布到独立的 build-运行编号-尝试编号 标签。发布任务不读取签名密钥。旧提交的重跑不会取代最新主分支构建。
 
 ## 真实使用记录
 

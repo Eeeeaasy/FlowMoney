@@ -2,7 +2,7 @@
 
 一款把记账和生活贴纸放在一起的 Android 应用。打开微信或支付宝的单笔付款详情，下拉控制中心点「记一笔」，核对金额、日期和商品说明，选好分类再保存。忘了拍照，也可以选一个品牌给当天的日历盖个章。
 
-**[下载 v0.25 测试版](https://github.com/Eeeeaasy/FlowMoney/releases/tag/v0.25)** · [构建与测试](#构建与测试) · [隐私与数据](#隐私与数据) · [依赖清单](dependencies.json)
+**[直接下载最新版 APK](https://github.com/Eeeeaasy/FlowMoney/releases/latest/download/FlowMoney.apk)** · [构建与测试](#构建与测试) · [隐私与数据](#隐私与数据) · [依赖清单](dependencies.json)
 
 | 账单 | 消费热力图 | 贴纸日历 | 月度分享卡 |
 |:---:|:---:|:---:|:---:|
@@ -46,7 +46,7 @@
 
 ## 安装最新自动构建
 
-登录 GitHub，在 [Actions](https://github.com/Eeeeaasy/FlowMoney/actions/workflows/check.yml) 打开 main 分支最近一次成功的推送构建，下载 **FlowMoney-signed**，解压并安装 FlowMoney.apk。该包沿用 v0.25 签名，安装前建议备份。请勿使用临时签名的 flowmoney-ci-debug 覆盖安装，也无需卸载旧版。
+[直接下载 FlowMoney.apk](https://github.com/Eeeeaasy/FlowMoney/releases/latest/download/FlowMoney.apk)，也可以在 [Releases](https://github.com/Eeeeaasy/FlowMoney/releases) 里选择历史构建。该包沿用 v0.25 签名，安装前建议备份。请勿使用临时签名的 flowmoney-ci-debug 覆盖安装，也无需卸载旧版。
 
 ## 构建与测试
 
