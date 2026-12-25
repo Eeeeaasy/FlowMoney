@@ -68,12 +68,13 @@ SDK 目录不同可传入 -Platform 指向 android.jar，-Tools 指向 Build Too
 
 ### 回归测试
 
-快捷识别的超时、重复点击和重连测试（启用 Java 断言）：
+安装 JDK 17 和 Python 后，可离线执行核心检查。
 
 ```powershell
-javac -encoding UTF-8 -d output/gatetests java/ScanGate.java tests/ScanGateTest.java
-java -ea -cp output/gatetests cn.flow.local.ScanGateTest
+python -X utf8 tests/check.py
 ```
+
+该命令会运行识别请求生命周期测试、微信与支付宝合成文本测试、临时 SQLite 兼容性和回滚测试。结果中的字段命中数只反映固定文本样本。详见[稳定性验证说明](docs/STABILITY.md)。
 
 使用 Node.js 22+ 和 Chrome。若 Chrome 不在 Windows 默认目录，设置 CHROME_PATH 为可执行文件路径。先完成网页预览构建。
 

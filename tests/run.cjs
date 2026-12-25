@@ -5,7 +5,10 @@ let buf='',counter=0,pending={},sessionId
 proc.stdio[4].setEncoding('utf8');proc.stdio[4].on('data',chunk=>{buf+=chunk;let i;while((i=buf.indexOf('\0'))!==-1){
  const m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1)
  if(m.id)pending[m.id](m.result||m.error)
- if(m.method==='Runtime.exceptionThrown')console.log(m.params.exceptionDetails.exception?.description)
+ if(m.method==='Runtime.exceptionThrown'){
+  process.exitCode=1
+  console.error(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text)
+ }
 }})
 function send(method,params={}){return new Promise(ok=>{pending[++counter]=ok;proc.stdio[3].write(JSON.stringify({method,params,id:counter,sessionId})+'\0')})}
 async function run(expression){let r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result?.value}
