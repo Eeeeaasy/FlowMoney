@@ -6,6 +6,13 @@ import java.io.*;
 import java.util.*;
 
 final class ProductImage {
+ static int[] findBand(Bitmap image){
+  int w=image.getWidth(),h=image.getHeight(),first=h/6,rows=h*39/100-first;
+  if(rows<=0)return null;
+  int[] pixels=new int[w*rows];
+  image.getPixels(pixels,0,w,0,first,w,rows);
+  return AmountImage.groupBand(pixels,w,h,first);
+ }
  static String read(Context context,Bitmap image,boolean group,java.util.function.BooleanSupplier active)throws IOException{
   File dir=new File(context.getFilesDir(),"ocr/tessdata");dir.mkdirs();
   File model=new File(dir,"chi_sim.traineddata");
@@ -21,8 +28,7 @@ final class ProductImage {
    if(!api.init(dir.getParent()+"/","chi_sim"))return "";
    int w=image.getWidth(),h=image.getHeight();
    if(group){
-    int[] px=new int[w*h];image.getPixels(px,0,w,0,0,w,h);
-    int[] band=AmountImage.groupBand(px,w,h);
+    int[] band=findBand(image);
     if(band==null)return "";
     int y=band[1];
     return Product.clean(recognize(api,image,w/22,Math.max(0,y-w/5),w*9/10,y-w/14,6,65));

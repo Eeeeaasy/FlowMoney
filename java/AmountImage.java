@@ -5,11 +5,12 @@ class AmountImage {
   int r=(p>>16)&255,g=(p>>8)&255,b=p&255;
   return g>100&&g>r+45&&g>b+20;
  }
- static int[] groupBand(int[] p,int w,int h){
+ static int[] groupBand(int[] p,int w,int h){return groupBand(p,w,h,0);}
+ static int[] groupBand(int[] p,int w,int h,int firstRow){
   int bestStart=0,bestEnd=0,start=-1;
   for(int y=h/6;y<h*39/100;y++){
    int count=0;
-   for(int x=w/4;x<w*4/5;x++)if(green(p[y*w+x]))count++;
+   for(int x=w/4;x<w*4/5;x++)if(green(p[(y-firstRow)*w+x]))count++;
    if(count>w/100){if(start<0)start=y;}
    else if(start>=0){if(y-start>bestEnd-bestStart){bestStart=start;bestEnd=y;}start=-1;}
   }
@@ -17,18 +18,18 @@ class AmountImage {
   if(bestEnd-bestStart<h/80)return null;
   int left=w,right=0;
   for(int y=bestStart;y<bestEnd;y++)for(int x=w/4;x<w*4/5;x++)
-   if(green(p[y*w+x])){left=Math.min(left,x);right=Math.max(right,x);}
+   if(green(p[(y-firstRow)*w+x])){left=Math.min(left,x);right=Math.max(right,x);}
   int pad=Math.max(6,(bestEnd-bestStart)/5);
   // This layout places "已支付" on the left and the amount on the right.
   int bandHeight=bestEnd-bestStart;
   java.util.ArrayList<int[]> spans=new java.util.ArrayList<>();
   int at=left;
   while(at<=right){
-   boolean ink=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[y*w+at])){ink=true;break;}
+   boolean ink=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[(y-firstRow)*w+at])){ink=true;break;}
    if(!ink){at++;continue;}
    int begin=at++;
    for(;at<=right;at++){
-    boolean found=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[y*w+at])){found=true;break;}
+    boolean found=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[(y-firstRow)*w+at])){found=true;break;}
     if(!found)break;
    }
    spans.add(new int[]{begin,at});

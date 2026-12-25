@@ -156,6 +156,8 @@ public class Quick extends Activity {
  }
  // Only the currently visible confirmation may consume an OCR update.
  static final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
+ // A previous product description must never queue ahead of a new amount.
+ static final java.util.concurrent.ScheduledExecutorService amounts=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
  static volatile Update pendingUpdate;
  static class Update {
   final String token=java.util.UUID.randomUUID().toString();
@@ -171,6 +173,7 @@ public class Quick extends Activity {
  static void done(Receipt s,String from,long value,Details info){open(s,from,value,info,null);}
  static void open(Receipt s,String from,long value,Details info,Update update){
   if(!live(s,ticket))return;
+  if(value<=0){error(s,"未能确认金额，请打开单笔账单详情重试");return;}
   try{
    String draft=new org.json.JSONObject().put("scan",update==null?"":update.token).put("ch",from).put("v",value).put("name","")
     .put("desc",info.desc).put("side",info.side).put("date",info.date).put("time",info.time).toString();
@@ -201,6 +204,12 @@ public class Quick extends Activity {
   }
   static void take(Receipt s,String from,String pkg,int window,Details info){
    final long id=ticket;
+   if(info.amount<=0){
+    // Load the digit model concurrently with the system screenshot request.
+    amounts.execute(()->{
+     try{digitEngine(s);}catch(IOException|RuntimeException|LinkageError|OutOfMemoryError ignored){}
+    });
+   }
    Runnable timeout=()->{
     if(live(s,id))fallback(s,from,pkg,window,info,"系统截屏超时，请在付款详情页重试");
    };
@@ -218,35 +227,47 @@ public class Quick extends Activity {
        Bitmap copy;
        try{copy=image.copy(Bitmap.Config.ARGB_8888,false);}finally{image.recycle();}
        if(copy==null){fallback(s,from,pkg,window,info,"系统无法读取此页");return;}
-       if(info.side==2){
-        // A refund needs the amount before we can offer matching expenses.
-        worker.execute(()->{
-         try{
-          long amount=ocr(s,copy,info.group);
-          s.h.post(()->{if(live(s,id))fallback(s,from,pkg,window,withAmount(info,amount),"未能识别退款金额");});
-         }catch(Exception|LinkageError|OutOfMemoryError ex){s.h.post(()->{if(live(s,id))error(s,"未能识别退款金额");});}
-         finally{copy.recycle();}
+       if(info.amount>0){showAmount(s,from,pkg,info,copy);return;}
+       Runnable progress=()->{
+        if(live(s,id))notifyError(s,"正在识别金额，请停留在付款页");
+       };
+       s.h.postDelayed(progress,850);
+       amounts.execute(()->{
+        long result=0;
+        try{result=ocr(s,copy,info.group);}
+        catch(Exception|LinkageError|OutOfMemoryError ex){releaseEngine();}
+        final long value=result;
+        // This callback owns the bitmap even if the service disconnects.
+        new Handler(Looper.getMainLooper()).post(()->{
+         s.h.removeCallbacks(progress);
+         if(!live(s,id)){copy.recycle();return;}
+         if(value<=0||!same(s,pkg,window)){
+          copy.recycle();
+          error(s,value<=0?"没有识别到可靠金额，请在单笔账单详情页重试":"已离开付款页，本次识别已取消");
+          return;
+         }
+         info.amount=value;
+         showAmount(s,from,pkg,info,copy);
         });
-        return;
-       }
-       Update update=new Update();
-       open(s,from,info.amount,info,update);
-       if(!update.active()){copy.recycle();return;}
-       worker.execute(()->complete(s,update,info,pkg,copy));
+       });
       }catch(RuntimeException|OutOfMemoryError ex){fallback(s,from,pkg,window,info,"系统无法读取此页");}
      }
     });
    }catch(RuntimeException|OutOfMemoryError ex){s.h.removeCallbacks(timeout);fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
   }
-  static Details withAmount(Details info,long amount){info.amount=amount;return info;}
+  static void showAmount(Receipt s,String from,String pkg,Details info,Bitmap copy){
+   if(info.side==2||(!info.desc.isEmpty()&&(!Receipt.WX.equals(pkg)||info.group||!info.date.isEmpty()))){
+    copy.recycle();done(s,from,info.amount,info);return;
+   }
+   Update update=new Update();
+   open(s,from,info.amount,info,update);
+   if(!update.active()){copy.recycle();return;}
+   worker.execute(()->complete(s,update,info,pkg,copy));
+  }
   static void complete(Receipt s,Update update,Details info,String pkg,Bitmap copy){
    long value=info.amount;
    try{
     if(!update.active())return;
-    if(value<=0){
-     value=ocr(s,copy,info.group);
-     update.post(value,info,false);
-    }
     if(update.active()&&Receipt.WX.equals(pkg)&&!info.group&&info.date.isEmpty()){
      int w=copy.getWidth(),h=copy.getHeight();
      int[] pixels=new int[w*h];
@@ -259,7 +280,17 @@ public class Quick extends Activity {
    }catch(Exception|LinkageError|OutOfMemoryError ignored){}
    finally{copy.recycle();update.post(value,info,true);}
   }
-  static long ocr(Receipt s,Bitmap screen,boolean group)throws IOException{
+  // All engine access, including cleanup, runs on the amounts executor.
+  static TessBaseAPI digits;
+  static java.util.concurrent.ScheduledFuture<?> idle;
+  static void releaseEngine(){
+   TessBaseAPI old=digits;digits=null;
+   if(old!=null)old.end();
+  }
+  static TessBaseAPI digitEngine(Receipt s)throws IOException{
+   if(idle!=null)idle.cancel(false);
+   idle=amounts.schedule(Capture::releaseEngine,45,java.util.concurrent.TimeUnit.SECONDS);
+   if(digits!=null)return digits;
    File dir=new File(s.getFilesDir(),"ocr/tessdata");dir.mkdirs();
    File model=new File(dir,"eng.traineddata");
    if(model.length()!=21876550){
@@ -267,11 +298,19 @@ public class Quick extends Activity {
      byte[] buf=new byte[65536];int n;while((n=in.read(buf))>0)out.write(buf,0,n);
     }
    }
+   TessBaseAPI engine=new TessBaseAPI();
+   try{
+    if(!engine.init(dir.getParent()+"/","eng"))throw new IOException();
+    engine.setVariable("classify_enable_learning","0");
+    digits=engine;
+    return engine;
+   }finally{if(digits==null)engine.end();}
+  }
+  static long ocr(Receipt s,Bitmap screen,boolean group)throws IOException{
    Bitmap crop;
    {
-    int w=screen.getWidth(),h=screen.getHeight();int[] data=new int[w*h];
-    screen.getPixels(data,0,w,0,0,w,h);
-    int[] b=AmountImage.groupBand(data,w,h);
+    int w=screen.getWidth(),h=screen.getHeight();
+    int[] b=ProductImage.findBand(screen);
     if(b==null){
      if(group)return 0;
      crop=Bitmap.createBitmap(screen,0,h/10,w,h*47/100);
@@ -284,9 +323,8 @@ public class Quick extends Activity {
     crop.recycle();crop=contrast;
     }
    }
-   TessBaseAPI api=new TessBaseAPI();
    try{
-    if(!api.init(dir.getParent()+"/","eng"))throw new IOException();
+    TessBaseAPI api=digitEngine(s);
     api.setPageSegMode(11);api.setImage(crop);api.getUTF8Text();
     ResultIterator it=api.getResultIterator();
     Rect best=null;int bestHeight=0,secondHeight=0;
@@ -322,10 +360,12 @@ public class Quick extends Activity {
      api.setPageSegMode(7);
      for(int i=0;i<3;i++){
       api.setImage(versions[i]);values[i]=Parse.ocrAmount(api.getUTF8Text());confidence[i]=api.meanConfidence();
+      // A failed mandatory vote cannot be rescued by the third image.
+      if(i<2&&(values[i]<=0||confidence[i]<65||values[i]!=values[0]))return 0;
      }
      return Parse.agree(values[0],confidence[0],values[1],confidence[1],values[2],confidence[2]);
     }finally{if(scaled!=line)scaled.recycle();line.recycle();gray.recycle();}
-   }finally{api.end();crop.recycle();}
+   }finally{crop.recycle();if(digits!=null)digits.clear();}
   }
  }
 }

@@ -522,10 +522,9 @@ function manual(){
 }
 function localTime(t){return [t.getHours(),t.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')}
 function fillScan(){
- const amount=$('#amount'),product=$('#product'),date=$('#billDate')
+ const amount=$('#amount'),product=$('#product')
  if(!amount||!draft.scan||!Flow.scanUpdate)return
- let amountEdited=false,productEdited=false,dayEdited=false
- amount.addEventListener('input',()=>amountEdited=true)
+ let productEdited=false,dayEdited=false
  product.addEventListener('input',()=>productEdited=true)
  for(const el of [$('.when'),$('#picker')])el.addEventListener('click',()=>dayEdited=true,true)
  const hint=document.createElement('small')
@@ -533,7 +532,6 @@ function fillScan(){
  hint.setAttribute('role','status')
  hint.textContent='正在本机识别…'
  amount.closest('label').after(hint)
- if(!amount.value)amount.placeholder='正在识别金额…'
  if(!product.value)product.placeholder='正在识别商品说明…'
  let previous='',until=Date.now()+20000
  function refresh(){
@@ -544,10 +542,6 @@ function fillScan(){
   if(raw&&raw!==previous){
    previous=raw
    const a=JSON.parse(raw)
-   if(!amountEdited&&!amount.value&&a.v>0){
-    amount.value=(a.v/100).toFixed(2)
-    draft.v=editing.v=a.v
-   }
    if(!dayEdited&&!draft.date&&a.date){
     draft.date=a.date
     if(a.time){

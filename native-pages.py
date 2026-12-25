@@ -60,7 +60,7 @@ window.widgetEntry=(add=true)=>{closeSheet();switchPage(0);const dt=new Date();y
 assert 'flow-preview-book' not in ledger
 ledger=ledger.replace("frame.srcdoc=document.getElementById('coffee-page').textContent.replaceAll('__ENDSCRIPT__','</'+'script')","frame.src='https://coffee.invalid/'")
 ledger=ledger.replace("if(Flow.first14()&&(data.length||pending.length))resetBook()","")
-ledger=ledger.replace("效果预览','widget()", "添加到桌面','Flow.pin()").replace("网页版','tipsPage()", "流记 0.26','tipsPage()")
+ledger=ledger.replace("效果预览','widget()", "添加到桌面','Flow.pin()").replace("网页版','tipsPage()", "流记 0.27','tipsPage()")
 ledger=ledger.replace("模拟付款识别','体验推荐','demoPayment()", "快捷记账','权限与后台','deviceSettings()")
 ledger=ledger.replace('网页预览含示例数据，保存在当前浏览器，与手机独立。清除浏览器数据前请先备份。','账本保存在本机，自动保留上一次修改前的账本副本。卸载或清除数据前请导出完整备份。')
 ledger=ledger.replace('<button class="line manage" onclick="backup()">','<button class="line manage" onclick="restoreLocal()">恢复上次修改前的账本</button><button class="line manage" onclick="backup()">')
