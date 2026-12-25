@@ -6,7 +6,7 @@ import java.io.*;
 import java.util.*;
 
 final class ProductImage {
- static String read(Context context,Bitmap image,boolean group)throws IOException{
+ static String read(Context context,Bitmap image,boolean group,java.util.function.BooleanSupplier active)throws IOException{
   File dir=new File(context.getFilesDir(),"ocr/tessdata");dir.mkdirs();
   File model=new File(dir,"chi_sim.traineddata");
   if(model.length()!=42089623){
@@ -15,6 +15,7 @@ final class ProductImage {
     while((n=input.read(buf))>0)out.write(buf,0,n);
    }
   }
+  if(!active.getAsBoolean())return "";
   TessBaseAPI api=new TessBaseAPI();
   try{
    if(!api.init(dir.getParent()+"/","chi_sim"))return "";
@@ -40,7 +41,7 @@ final class ProductImage {
      int top=start;start=-1;
      int height=last-top+1;
      if(height<w/52||height>w/17||top<height/3)continue;
-     if(++count>15)break;
+     if(++count>15||!active.getAsBoolean())break;
      int pad=height/3;
      String key=recognize(api,image,l,top-pad,r,last+pad,7,0).replace(" ","");
      if(key.matches("商品|商品说明|商品名称|商品描述|转账备注|转账说明")){

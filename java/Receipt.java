@@ -31,10 +31,10 @@ public class Receipt extends AccessibilityService {
   Quick.connected();
  }
  public void onRebind(Intent intent){super.onRebind(intent);connect();}
- public void onInterrupt(){reset();}
+ public void onInterrupt(){ /* No spoken feedback to interrupt. Keep the requested scan. */ }
  public boolean onUnbind(Intent intent){disconnect();return super.onUnbind(intent);}
  public void onDestroy(){disconnect();super.onDestroy();}
- void disconnect(){if(active==this){active=null;Standby.refresh();}reset();}
+ void disconnect(){if(active==this){Quick.interrupted(this);active=null;Standby.refresh();}reset();}
  void reset(){if(active==null||active==this){Quick.gate.disconnect();}h.removeCallbacksAndMessages(null);window=-1;offered=false;queued=false;}
  void note(String message){
   String stamp=new java.text.SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date());

@@ -15,22 +15,77 @@ public class Quick extends Activity {
  static long ticket,start;
  static android.content.Context app;
  static long now(){return SystemClock.elapsedRealtime();}
+ static final long SETTLE_MS=160;
+ final Handler ui=new Handler(Looper.getMainLooper());
+ android.app.AlertDialog panel;
+ long waitingUntil;
+ boolean waiting;
  protected void onCreate(Bundle b){
   super.onCreate(b);
-  if(b==null)begin();
+  if(b!=null){finish();return;}
+  begin();
+ }
+ protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);begin();}
+ protected void onStop(){
+  super.onStop();
+  if(waiting)finish();
+ }
+ protected void onDestroy(){
+  ui.removeCallbacksAndMessages(null);
+  if(panel!=null)panel.dismiss();
+  super.onDestroy();
+ }
+ void settings(boolean access){
+  waiting=false;
+  ui.removeCallbacksAndMessages(null);
+  try{
+   startActivity(access?new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS):
+    new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));
+  }catch(RuntimeException e){Toast.makeText(this,"请在系统设置中搜索流记",Toast.LENGTH_LONG).show();}
   finish();
  }
- protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);begin();finish();}
  void begin(){
+  ui.removeCallbacksAndMessages(null);
+  if(Receipt.active!=null){launch();return;}
+  waiting=true;
+  waitingUntil=now()+ScanGate.CONNECT_MS;
+  if(panel==null){
+   panel=new AlertDialog.Builder(this).setTitle("付款页识别").setMessage("正在检查连接…")
+    .setPositiveButton("无障碍设置",(d,w)->settings(true))
+    .setNegativeButton("取消",(d,w)->finish())
+    .setNeutralButton("后台设置",(d,w)->settings(false))
+    .setOnCancelListener(d->finish()).create();
+   panel.getWindow().setGravity(android.view.Gravity.BOTTOM);
+   panel.show();
+  }
+  checkConnection();
+ }
+ void checkConnection(){
+  if(!waiting||isFinishing()||isDestroyed())return;
+  String state=Receipt.status(this);
+  if("去开启".equals(state)){
+   panel.setMessage("请在无障碍设置里开启「流记 · 付款页识别」。");return;
+  }
+  if(now()>=waitingUntil){
+   panel.setMessage("系统没有接通识别服务。请检查后台限制；若开关已开启，可关闭再开启一次，然后返回付款页重试。");return;
+  }
+  if(Receipt.active!=null){launch();return;}
+  panel.setMessage(state+"。正在等待系统连接，请停留在付款页。连接后会继续识别。");
+  ui.postDelayed(this::checkConnection,250);
+ }
+ void launch(){
+  waiting=false;
+  if(panel!=null)panel.dismiss();
+  finish();
   app=getApplicationContext();
   long id=gate.begin(now());
   if(id==0){Toast.makeText(app,"正在处理上一笔，请稍候",Toast.LENGTH_SHORT).show();return;}
   ticket=id;start=now();
   retry.removeCallbacksAndMessages(null);
-  retry.postDelayed(()->resumeRequest(id),450);
+  retry.postDelayed(()->resumeRequest(id),SETTLE_MS);
  }
  static void connected(){
-  if(!gate.pending(ticket)||now()-start<450)return;
+  if(!gate.pending(ticket)||now()-start<SETTLE_MS)return;
   final long id=ticket;
   retry.removeCallbacksAndMessages(null);
   retry.post(()->resumeRequest(id));
@@ -42,7 +97,7 @@ public class Quick extends Activity {
   if(service==null||!gate.valid(id,time)){
    boolean disabled="去开启".equals(Receipt.status(app));
    if(!disabled&&gate.valid(id,time)){
-    if(time-start<650)Toast.makeText(app,"正在连接，请停留在付款详情页",Toast.LENGTH_SHORT).show();
+    if(time-start<SETTLE_MS+250)Toast.makeText(app,"正在连接，请停留在付款详情页",Toast.LENGTH_SHORT).show();
     retry.postDelayed(()->resumeRequest(id),250);return;
    }
    gate.finish(id);
@@ -55,6 +110,10 @@ public class Quick extends Activity {
    if(gate.finish(id))notifyError(service,"识别超时，请再点一次记一笔");
   },ScanGate.READ_MS);
   attempt(service,id,6);
+ }
+ static void interrupted(Receipt service){
+  if(gate.pending(ticket)||!gate.finish(ticket))return;
+  notifyError(service,"识别连接已中断，请再点一次记一笔");
  }
  static void notifyError(Receipt s,String reason){
   Toast.makeText(s,"流记 · "+reason,Toast.LENGTH_LONG).show();
@@ -95,16 +154,38 @@ public class Quick extends Activity {
   if(Build.VERSION.SDK_INT<30){error(s,"未读到金额，截屏识别需要安卓 11 或以上");return;}
   Capture.take(s,from,pkg,window,info);
  }
- static void done(Receipt s,String from,long value,Details info){
+ // Only the currently visible confirmation may consume an OCR update.
+ static final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
+ static volatile Update pendingUpdate;
+ static class Update {
+  final String token=java.util.UUID.randomUUID().toString();
+  volatile String result="";
+  boolean active(){return pendingUpdate==this;}
+  void post(long amount,Details info,boolean complete){
+   if(!active())return;
+   try{result=new org.json.JSONObject().put("v",amount).put("date",info.date)
+     .put("time",info.time).put("desc",info.desc).put("complete",complete).toString();}
+   catch(org.json.JSONException ignored){}
+  }
+ }
+ static void done(Receipt s,String from,long value,Details info){open(s,from,value,info,null);}
+ static void open(Receipt s,String from,long value,Details info,Update update){
   if(!live(s,ticket))return;
   try{
-   String draft=new org.json.JSONObject().put("ch",from).put("v",value).put("name","")
+   String draft=new org.json.JSONObject().put("scan",update==null?"":update.token).put("ch",from).put("v",value).put("name","")
     .put("desc",info.desc).put("side",info.side).put("date",info.date).put("time",info.time).toString();
    s.startActivity(new android.content.Intent(s,Main.Confirm.class)
     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    .putExtra("draft",draft));
+    .putExtra("draft",draft).putExtra("scan",update==null?"":update.token));
+   pendingUpdate=update;
+   if(update!=null)expireUpdate(update);
    gate.finish(ticket);
   }catch(Exception e){error(s,"无法打开记账面板");}
+ }
+ static void expireUpdate(Update update){
+  new Handler(Looper.getMainLooper()).postDelayed(()->{
+   if(update.active())pendingUpdate=null;
+  },30000);
  }
  static class Capture {
   static boolean same(Receipt s,String pkg,int window){
@@ -120,44 +201,63 @@ public class Quick extends Activity {
   }
   static void take(Receipt s,String from,String pkg,int window,Details info){
    final long id=ticket;
+   Runnable timeout=()->{
+    if(live(s,id))fallback(s,from,pkg,window,info,"系统截屏超时，请在付款详情页重试");
+   };
+   s.h.postDelayed(timeout,info.amount>0?1200:3500);
    try{
     s.takeScreenshot(0,s.getMainExecutor(),new AccessibilityService.TakeScreenshotCallback(){
-     public void onFailure(int code){if(live(s,id))fallback(s,from,pkg,window,info,"系统无法截取此页，请换到单笔账单详情重试");}
+     public void onFailure(int code){s.h.removeCallbacks(timeout);if(live(s,id))fallback(s,from,pkg,window,info,"系统无法截取此页，请换到单笔账单详情重试");}
      public void onSuccess(AccessibilityService.ScreenshotResult shot){
+      s.h.removeCallbacks(timeout);
       try(android.hardware.HardwareBuffer buffer=shot.getHardwareBuffer()){
        if(!live(s,id))return;
        if(!same(s,pkg,window)){error(s,"页面已切换，请重新点击");return;}
        Bitmap image=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
        if(image==null){fallback(s,from,pkg,window,info,"无法读取画面");return;}
-       Bitmap copy=image.copy(Bitmap.Config.ARGB_8888,false);image.recycle();
-       Toast.makeText(s,"正在本机识别账单…",Toast.LENGTH_SHORT).show();
-       new Thread(()->{
-        try{
-         long value=info.amount>0?info.amount:ocr(s,copy,info.group);
-         if(Receipt.WX.equals(pkg)&&!info.group&&info.date.isEmpty()){
-          try{
-           int w=copy.getWidth(),h=copy.getHeight();
-           int[] pixels=new int[w*h];
-           copy.getPixels(pixels,0,w,0,0,w,h);
-           PaidAt.apply(info,PaidAt.scan(pixels,w,h));
-          }catch(RuntimeException ignored){}
-         }
-         if(info.desc.isEmpty()&&info.side!=2&&value>0){
-          try{info.desc=ProductImage.read(s,copy,info.group);}
-          catch(Exception|LinkageError ignored){}
-         }
-         s.h.post(()->{
-          if(!live(s,id))return;
-          if(same(s,pkg,window))done(s,from,value,info);
-          else error(s,"已离开付款页面，本次识别已取消");
-         });
-        }catch(Exception|LinkageError|OutOfMemoryError ex){s.h.post(()->{if(live(s,id))fallback(s,from,pkg,window,info,"此设备无法使用离线识别");});}
-        finally{copy.recycle();}
-       }).start();
+       Bitmap copy;
+       try{copy=image.copy(Bitmap.Config.ARGB_8888,false);}finally{image.recycle();}
+       if(copy==null){fallback(s,from,pkg,window,info,"系统无法读取此页");return;}
+       if(info.side==2){
+        // A refund needs the amount before we can offer matching expenses.
+        worker.execute(()->{
+         try{
+          long amount=ocr(s,copy,info.group);
+          s.h.post(()->{if(live(s,id))fallback(s,from,pkg,window,withAmount(info,amount),"未能识别退款金额");});
+         }catch(Exception|LinkageError|OutOfMemoryError ex){s.h.post(()->{if(live(s,id))error(s,"未能识别退款金额");});}
+         finally{copy.recycle();}
+        });
+        return;
+       }
+       Update update=new Update();
+       open(s,from,info.amount,info,update);
+       if(!update.active()){copy.recycle();return;}
+       worker.execute(()->complete(s,update,info,pkg,copy));
       }catch(RuntimeException|OutOfMemoryError ex){fallback(s,from,pkg,window,info,"系统无法读取此页");}
      }
     });
-   }catch(RuntimeException|OutOfMemoryError ex){fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
+   }catch(RuntimeException|OutOfMemoryError ex){s.h.removeCallbacks(timeout);fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
+  }
+  static Details withAmount(Details info,long amount){info.amount=amount;return info;}
+  static void complete(Receipt s,Update update,Details info,String pkg,Bitmap copy){
+   long value=info.amount;
+   try{
+    if(!update.active())return;
+    if(value<=0){
+     value=ocr(s,copy,info.group);
+     update.post(value,info,false);
+    }
+    if(update.active()&&Receipt.WX.equals(pkg)&&!info.group&&info.date.isEmpty()){
+     int w=copy.getWidth(),h=copy.getHeight();
+     int[] pixels=new int[w*h];
+     copy.getPixels(pixels,0,w,0,0,w,h);
+     PaidAt.apply(info,PaidAt.scan(pixels,w,h));
+     update.post(value,info,false);
+    }
+    if(update.active()&&info.desc.isEmpty()&&value>0)
+     info.desc=ProductImage.read(s,copy,info.group,update::active);
+   }catch(Exception|LinkageError|OutOfMemoryError ignored){}
+   finally{copy.recycle();update.post(value,info,true);}
   }
   static long ocr(Receipt s,Bitmap screen,boolean group)throws IOException{
    File dir=new File(s.getFilesDir(),"ocr/tessdata");dir.mkdirs();

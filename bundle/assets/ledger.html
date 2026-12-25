@@ -521,6 +521,59 @@ function manual(){
  edit(-1,0,-1)
 }
 function localTime(t){return [t.getHours(),t.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')}
+function fillScan(){
+ const amount=$('#amount'),product=$('#product'),date=$('#billDate')
+ if(!amount||!draft.scan||!Flow.scanUpdate)return
+ let amountEdited=false,productEdited=false,dayEdited=false
+ amount.addEventListener('input',()=>amountEdited=true)
+ product.addEventListener('input',()=>productEdited=true)
+ for(const el of [$('.when'),$('#picker')])el.addEventListener('click',()=>dayEdited=true,true)
+ const hint=document.createElement('small')
+ hint.className='muted'
+ hint.setAttribute('role','status')
+ hint.textContent='正在本机识别…'
+ amount.closest('label').after(hint)
+ if(!amount.value)amount.placeholder='正在识别金额…'
+ if(!product.value)product.placeholder='正在识别商品说明…'
+ let previous='',until=Date.now()+20000
+ function refresh(){
+  if(mode!=='edit'||!amount.isConnected||editing.id!==-1)return
+  let raw=null
+  try{raw=Flow.scanUpdate()}catch{}
+  let finished=raw==null||Date.now()>=until
+  if(raw&&raw!==previous){
+   previous=raw
+   const a=JSON.parse(raw)
+   if(!amountEdited&&!amount.value&&a.v>0){
+    amount.value=(a.v/100).toFixed(2)
+    draft.v=editing.v=a.v
+   }
+   if(!dayEdited&&!draft.date&&a.date){
+    draft.date=a.date
+    if(a.time){
+     editing.time=draft.time=a.time
+     $('#dateSource').nextElementSibling.textContent=editing.ch+' · '+a.time
+    }
+    setWhen(a.date)
+   }
+   if(!productEdited&&!product.value&&a.desc){
+    product.value=draft.desc=a.desc
+    if(selected<0)recommend()
+   }
+   finished=finished||a.complete
+  }
+  if(!finished){
+   if(amount.value)hint.textContent='正在补充账单信息，可先选择标签'
+   setTimeout(refresh,160)
+   return
+  }
+  amount.placeholder='请输入金额'
+  product.placeholder='未读到商品说明，可留空'
+  hint.textContent=amount.value?'':'未能读到金额，请核对付款页'
+  if(amount.value)hint.remove()
+ }
+ refresh()
+}
 function startDraft(){
  const a=draft
  if(a.side===2){
@@ -687,7 +740,7 @@ function boot(){
   for(const a of b.data)data.push(a)
   if(data.some(a=>!a.uid))persist()
  }
- if(quick){document.body.classList.add('quick');draft=JSON.parse(quick);startDraft()}
+ if(quick){document.body.classList.add('quick');draft=JSON.parse(quick);startDraft();fillScan()}
  else{render();if(Flow.first14()&&(data.length||pending.length))resetBook()}
 }
 try{boot()}catch(e){document.body.textContent='账本未能载入，请重新打开。'}

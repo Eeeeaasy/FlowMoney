@@ -14,7 +14,13 @@ import java.util.*;
 import java.io.*;
 
 public class Main extends Activity {
- public static class Confirm extends Main {}
+ public static class Confirm extends Main {
+  protected void onDestroy(){
+   Quick.Update update=Quick.pendingUpdate;
+   if(!isChangingConfigurations()&&update!=null&&update.token.equals(getIntent().getStringExtra("scan")))Quick.pendingUpdate=null;
+   super.onDestroy();
+  }
+ }
  WebView web;
  SQLiteDatabase db;
  byte[] export;
@@ -153,6 +159,10 @@ public class Main extends Activity {
     .setType("image/png").putExtra(Intent.EXTRA_TITLE,"流记-"+System.currentTimeMillis()+".png"),1));
   }
   @JavascriptInterface public void coffee(){runOnUiThread(()->startActivity(new Intent(Main.this,Coffee.class)));}
+  @JavascriptInterface public String scanUpdate(){
+   Quick.Update update=Quick.pendingUpdate;
+   return Main.this instanceof Confirm&&update!=null&&update.token.equals(getIntent().getStringExtra("scan"))?update.result:null;
+  }
   @JavascriptInterface public String draft(){return Main.this instanceof Confirm?getIntent().getStringExtra("draft"):null;}
   @JavascriptInterface public boolean first14(){
    SharedPreferences prefs=getSharedPreferences("ui",0);
