@@ -1,0 +1,45 @@
+:root{--action:#262521;--quiet:#f0eee8;--on-action:#fffdf8;--green:var(--action);accent-color:var(--action)}
+#app .save,#app #askForm button,#app #dupCheck #keepBoth,#pop .primary,#pop .bookAction,#pop #body #save,#app #widgetAdd,#app nav button[aria-current],#app .chips .active,#pop .kinds input:checked+span{
+ background:var(--action);color:var(--on-action);border-color:var(--action)
+}
+#app .save,#pop .primary,#pop .bookAction,#dupCheck .actions button{border-radius:15px;min-height:48px;font-size:15px;font-weight:550}
+#app .askFlow,#app .examples button,#app #picker .back,#app #batchTools button,#app .removeTag,#app .row:has(.checked),#app .albumGrid [aria-pressed=true],#pop .light,#app .when .on,#app .categories .on,#app .palette button:hover{
+ background:var(--quiet);color:var(--action)
+}
+#app .when .on,#app .categories .on{box-shadow:inset 0 0 0 1px var(--action)}
+#app .tagTabs .on,#app .danger,#app #deletePlan,#pop #remove,#pop .returnToday,#pop #recordActions button{color:var(--action)}
+#app .tick.checked,#app .albumGrid [aria-pressed=true]:after{background:var(--action);color:white}
+#app .albumGrid [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--action)}
+#app #picker .today span{box-shadow:inset 0 0 0 1px var(--action)}
+#app #undoBill{color:var(--on-action);text-decoration:underline;text-underline-offset:4px}
+#app #batchTools button:last-child,#app .removeTag{box-shadow:inset 0 0 0 1px #c7c2b7}
+#brandList .brandGrid button[aria-pressed=true]:before{border-color:var(--action)}
+#brandList .brandGrid button[aria-pressed=true]:after{background:var(--action)}
+#yearPrint{margin-top:6px}
+#yearPrint .optionRow,#shareBook .optionRow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-size:15px;color:var(--action);cursor:pointer}
+#app .switch,.optionRow input[type=checkbox]{
+ appearance:none;width:44px;height:26px;box-sizing:border-box;flex:none;display:block;
+ border:0;border-radius:30px;background:#dbd8d1;padding:3px;margin:0;cursor:pointer;transition:background .16s
+}
+#app .switch:before,.optionRow input[type=checkbox]:before{content:"";display:block;width:20px;height:20px;border-radius:50%;margin:0;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .16s}
+#app .switch[aria-checked=true],.optionRow input[type=checkbox]:checked{background:var(--action)}
+#app .switch[aria-checked=true]:before,.optionRow input[type=checkbox]:checked:before{transform:translateX(18px);margin:0}
+#yearPrint canvas{width:auto;max-width:100%;height:auto;max-height:min(60dvh,520px);margin:10px auto 3px;border-radius:6px}
+#app .save:disabled,#pop button:disabled{opacity:.46}
+#app #picker .chosen span{background:var(--action);color:var(--on-action);box-shadow:none}
+#sheet,dialog{scrollbar-width:none;scroll-padding-block:12px}
+#sheet::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
+@media(max-height:820px){
+ body:has(#days) .right{position:relative;padding-bottom:4px}
+ body:has(#days) .right .upload{position:absolute;top:1.2cqw;right:5cqw}
+ body:has(#days) .journal>.line{padding-right:36cqw}
+ body:has(#days) #addPhoto{width:33cqw;height:10.15cqw;background-size:84.62cqw auto;background-position:-25.81cqw -148.5cqw}
+ body:has(#days) #weekday{font-size:3.3cqw}
+ body:has(#days) #record{margin-top:3cqw}
+ body:has(#days) #empty{display:none}
+}
+@media(max-height:820px){
+ body:has(#days) .journal>.line{justify-content:flex-start;gap:2cqw;white-space:nowrap}
+ body:has(#days) .journal #date{flex:none;font-size:4.65cqw}
+ body:has(#days) .journal #weekday{font-size:3.15cqw;overflow:hidden;text-overflow:ellipsis}
+}

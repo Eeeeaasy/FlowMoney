@@ -1,0 +1,13 @@
+#report{display:flex;margin:0 1cqw;width:98%;border-bottom:1px dashed #bfb2a1;font:inherit;font-size:3.65cqw;min-height:40px}
+#report svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.6;fill:none}
+#pop:has(#shareBook){background:#fcf8f1;color:#272320;scrollbar-width:none}
+#pop .bookAction{background:#282422;color:white;border-radius:22px;width:100%;min-height:44px;font-size:15px;margin-top:12px}
+#shareBook label{font-size:13px;color:#796a5e}
+#shareBook .line button{font-size:25px;width:40px;height:40px}
+#shareBook{text-align:center}
+#artSlot p{margin:45px 0;color:#77695e}
+#shareBook canvas{display:block;width:min(100%,45dvh);margin:6px auto 12px;box-shadow:0 3px 14px #3521101a;border-radius:4px}
+#shareBook label{display:inline-flex;gap:6px;align-items:center;accent-color:#272320}
+@media(max-height:900px){
+ body #days .day{height:min(14cqw,6.8dvh)}
+}

@@ -1,0 +1,1 @@
+Tesseract chi_sim language data (3.04.00), https://github.com/tesseract-ocr/tessdata/tree/3.04.00, Apache License 2.0. See LICENSE-APACHE.txt.

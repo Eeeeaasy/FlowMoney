@@ -1,0 +1,64 @@
+package cn.flow.local;
+// Pure pixel geometry. Removes only a detached, horizontal leading minus.
+class AmountImage {
+ static boolean green(int p){
+  int r=(p>>16)&255,g=(p>>8)&255,b=p&255;
+  return g>100&&g>r+45&&g>b+20;
+ }
+ static int[] groupBand(int[] p,int w,int h){
+  int bestStart=0,bestEnd=0,start=-1;
+  for(int y=h/6;y<h*39/100;y++){
+   int count=0;
+   for(int x=w/4;x<w*4/5;x++)if(green(p[y*w+x]))count++;
+   if(count>w/100){if(start<0)start=y;}
+   else if(start>=0){if(y-start>bestEnd-bestStart){bestStart=start;bestEnd=y;}start=-1;}
+  }
+  if(start>=0&&h*39/100-start>bestEnd-bestStart){bestStart=start;bestEnd=h*39/100;}
+  if(bestEnd-bestStart<h/80)return null;
+  int left=w,right=0;
+  for(int y=bestStart;y<bestEnd;y++)for(int x=w/4;x<w*4/5;x++)
+   if(green(p[y*w+x])){left=Math.min(left,x);right=Math.max(right,x);}
+  int pad=Math.max(6,(bestEnd-bestStart)/5);
+  // This layout places "已支付" on the left and the amount on the right.
+  int bandHeight=bestEnd-bestStart;
+  java.util.ArrayList<int[]> spans=new java.util.ArrayList<>();
+  int at=left;
+  while(at<=right){
+   boolean ink=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[y*w+at])){ink=true;break;}
+   if(!ink){at++;continue;}
+   int begin=at++;
+   for(;at<=right;at++){
+    boolean found=false;for(int y=bestStart;y<bestEnd;y++)if(green(p[y*w+at])){found=true;break;}
+    if(!found)break;
+   }
+   spans.add(new int[]{begin,at});
+  }
+  // Require three broad status glyphs before the narrower currency and digits.
+  if(spans.size()<8)return null;
+  for(int i=0;i<3;i++)if(spans.get(i)[1]-spans.get(i)[0]<bandHeight*0.75)return null;
+  if(spans.get(3)[1]-spans.get(3)[0]>bandHeight*0.8)return null;
+  left=spans.get(4)[0]-Math.max(2,pad/3);
+  return new int[]{left,Math.max(0,bestStart-pad),Math.min(w,right+pad),Math.min(h,bestEnd+pad)};
+ }
+ static int numberStart(int[] pixels,int w,int h){
+  int[] count=new int[w],top=new int[w],bottom=new int[w];
+  java.util.Arrays.fill(top,h);
+  int minY=h,maxY=-1;
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+   int p=pixels[y*w+x];
+   int gray=(((p>>16)&255)*299+((p>>8)&255)*587+(p&255)*114)/1000;
+   if(gray<120){count[x]++;top[x]=Math.min(top[x],y);bottom[x]=y;minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+  }
+  int left=0;while(left<w&&count[left]==0)left++;
+  int end=left;while(end<w&&count[end]>0)end++;
+  if(left==w||end==w)return 0;
+  int y0=h,y1=-1;
+  for(int x=left;x<end;x++){y0=Math.min(y0,top[x]);y1=Math.max(y1,bottom[x]);}
+  int width=end-left,height=y1-y0+1,full=maxY-minY+1;
+  if(height<2||width<height*2||height>full*0.3)return 0;
+  if((y0+y1)/2.0<minY+full*0.3||(y0+y1)/2.0>minY+full*0.8)return 0;
+  int next=end;while(next<w&&count[next]==0)next++;
+  if(next==w||next-end>full||next-end<2)return 0;
+  return end;
+ }
+}

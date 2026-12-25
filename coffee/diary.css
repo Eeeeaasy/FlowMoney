@@ -1,0 +1,48 @@
+main{container-type:inline-size;padding:0 0 22px!important;background-color:#fbf1e4;color:#261f19;font-family:KaiTi,serif;--ink:#261f19}
+header,.calendar>.line:after,.week,#addPhoto{background-image:var(--art);background-size:100cqw auto;background-repeat:no-repeat}
+main header{height:14.8cqw;padding:0;background-position:0 -6.5cqw}
+header .brand{display:none}
+header button#album,header>button.round{opacity:0;width:15cqw;height:14cqw}
+main .content{gap:0}
+main .card{background:none;border:0;border-radius:0;box-shadow:none;padding:0 4cqw}
+.calendar>.line{height:21cqw;justify-content:flex-start;position:relative;gap:0}
+.calendar>.line:after{content:"";position:absolute;right:0;width:32cqw;height:21cqw;top:-1.7cqw;background-position:-64cqw -18.9cqw;pointer-events:none}
+.calendar .monthnav{display:contents}
+#prev{order:-1}
+#month{font-size:5.6cqw;font-family:inherit;transform:rotate(-2deg)}
+.monthnav .round{background:none;border:0;font-size:4.7cqw;width:9cqw}
+#today{order:3;background:none;border:none;color:#9c392b}
+main .week{margin:0 0 1.4cqw;height:10cqw;background-position:-4cqw -42.5cqw;color:transparent}
+.week span{opacity:0}
+#days{gap:0}
+#days .day{aspect-ratio:auto;height:clamp(11cqw,7.35dvh,16cqw);background:none;color:inherit;font:500 4.6cqw KaiTi,serif}
+#days .day:not(.has){transform:rotate(calc(var(--tilt)*.38))}
+#days .day.active:before{content:"";position:absolute;inset:2% -2%;border:2px solid #df4933;border-radius:54% 48% 53% 46%;transform:rotate(-10deg);outline:1px solid #eb6548;outline-offset:1px;z-index:3}
+#days .day img{max-height:90%}
+.day em{position:absolute;top:1%;left:0;font-size:3.1cqw;background:#fff8ed;border-radius:50%;padding:1px 4px;z-index:4}
+.day .count{top:auto;bottom:0;right:0;z-index:4}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);border:0;border-bottom:1.5px solid;margin:2cqw 1cqw 0;padding:2cqw 0 3cqw;color:inherit;font-size:4cqw;gap:0;text-align:center}
+#stats span{display:block;margin:0}
+#stats span+span{border-left:1px solid}
+#stats b{font:inherit}
+main .journal{padding:2cqw 6cqw 0}
+#date{font:600 5cqw KaiTi,serif}
+#weekday{color:inherit}
+#record{margin:0}
+#record button{background:none}
+#record .entry img{height:clamp(65px,11dvh,110px);transform:none}
+.entry span{font-size:4cqw}
+#addPhoto{display:block;margin:auto;width:39cqw;height:12cqw;background-position:-30.5cqw -175.5cqw;border-radius:7cqw}
+.upload small,footer{display:none}
+#sources{display:flex;gap:12px;margin-top:18px}
+#sources button{flex:1;margin:0}
+#sources svg{width:20px}
+main .journal:before{display:none}
+.calendar>.line:after{height:22cqw;top:-.5cqw;background-position:-64cqw -19.6cqw}
+main{background-color:#fcf2e7}
+main header,.week,.calendar>.line:after,#addPhoto{background-color:#fcf2e7;background-blend-mode:darken}
+main header{mask-image:linear-gradient(transparent,#000 10% 92%,transparent)}
+.calendar>.line:after{mask-image:radial-gradient(ellipse 68% 68%,black 69%,transparent 99%)}
+.week{mask-image:linear-gradient(transparent,#000 12% 90%,transparent)}
+#sources button{padding:14px 6px}
+main{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23805530' filter='url(%23n)' opacity='.11' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}

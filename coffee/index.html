@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coffee 还是 Tea · 贴纸日历</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#432d22;--muted:#8d7969;--orange:#b95c2a;--paper:#fffdfa;--line:#ece4d9}
+body{margin:0;color:var(--ink);background:#f6f1e7;font:15px/1.5 "Segoe UI","PingFang SC","Microsoft Yahei",sans-serif}
+body:before{content:"";inset:0;position:fixed;pointer-events:none;opacity:.11;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.95'/%3E%3C/svg%3E")}
+button,input,select{color:inherit;font:inherit;border:0;background:none}
+button{cursor:pointer;transition:.16s;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation}
+button:hover{filter:brightness(.95);color:var(--orange)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;pointer-events:none}
+[hidden]{display:none!important}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:1080px;padding:0 28px 26px;margin:auto}
+header,.line,.actions,.stats,.row{display:flex;align-items:center;gap:12px}
+header,.line{justify-content:space-between}
+header{padding:34px 2px 28px}
+h1,h2,h3,p{margin:0}
+h1{font:italic bold 33px Georgia,serif;letter-spacing:-1.5px}
+h1 span{font:600 16px 'Microsoft Yahei',sans-serif;letter-spacing:1px;vertical-align:3px;margin:0 5px}
+.brand svg{width:44px;height:44px;stroke-width:1.25;transform:rotate(-8deg)}
+.pill,.light,.primary,.round{background:var(--paper);border:1px solid #e9dfd2;border-radius:30px;font-size:14px;padding:10px 18px;font-weight:500}
+.primary{background:var(--ink);color:white;border-color:var(--ink)}
+.primary:hover{background:#684533;color:white}
+.round{padding:0;width:36px;height:36px;flex:none}
+.round svg{width:17px;height:17px}
+.content{display:grid;grid-template-columns:1.72fr 1fr;gap:24px;align-items:start}
+.card,dialog{background:var(--paper);border:1px solid #fff;border-radius:31px;box-shadow:0 6px 24px #60381107,0 2px 3px #60381106}
+.calendar{padding:27px 30px 21px}
+h2{font-size:23px;font-weight:600;letter-spacing:-.5px}
+h2 b,.number{font:normal 34px Georgia,serif}
+.monthnav{gap:8px}
+.monthnav .pill{padding:6px 14px;background:#f7f3ee;border:none}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.week{margin:23px 0 13px;text-align:center;color:var(--muted);font-size:13px}
+.day{position:relative;aspect-ratio:1/1.04;border-radius:19px;background:#f5f2ed;font:17px Georgia,serif}
+.day:nth-child(7n),.day:nth-child(7n+6){color:#b16f48}
+.day:hover{background:#eee4d5}
+.day.active{background:#cb884b;color:white}
+.day.today:after{content:"";position:absolute;bottom:9%;height:4px;width:4px;background:currentColor;border-radius:50%}
+.day.has:after{display:none}
+.day img,.sticker,.thumb img,.library img{filter:drop-shadow(0 3px 2px #462b1924) drop-shadow(0 1px 5px #462b1910);object-fit:contain}
+.day img{position:absolute;width:94%;height:94%;transform:rotate(var(--tilt));transition:transform .2s}
+.day:hover img{transform:scale(1.12) rotate(0deg);z-index:2}
+.count{position:absolute;right:-3px;top:-3px;font:11px Arial;background:#69452e;color:white;border:2px solid white;border-radius:14px;min-width:20px;line-height:16px}
+.stats{border-top:1px dashed #dfd6c9;margin-top:24px;padding-top:17px;gap:22px;color:var(--muted);font-size:13px}
+.stats b{font:25px Georgia,serif;color:var(--ink);margin-right:4px}
+.stats span:last-child{margin-left:auto}
+.right{display:grid;gap:18px}
+.journal{position:relative;padding:27px;text-align:center}
+.journal:before{content:"";background:repeating-linear-gradient(90deg,#e3c39388 0 8px,#dfbd8688 8px 10px);width:100px;height:27px;position:absolute;top:-12px;left:calc(50% - 50px);transform:rotate(-4deg)}
+small,.muted{color:var(--muted);font-size:13px}
+.stage{height:220px;display:grid;place-items:center;position:relative;margin:10px auto 6px;background:radial-gradient(ellipse closest-side,#f4e9d8,transparent)}
+.stage .sticker{max-width:86%;max-height:202px;transform:rotate(6deg);filter:drop-shadow(1px 8px 6px #703f1922) drop-shadow(0 1px 2px #301e1322)}
+.journal h3{font-size:19px;margin-top:3px;overflow-wrap:anywhere}
+#note{margin:5px 0 15px;overflow-wrap:anywhere}
+.kicker{font:italic 16px Georgia;color:var(--orange)}
+#demo{background:#f9ebd7;color:#945520;font-size:13px;padding:7px 12px;border-radius:30px}
+#demo:after{content:"×";font:18px Arial}
+#recordActions{gap:16px;justify-content:center}
+#recordActions button{font-size:13px;color:#7e6756}
+#recordActions button:hover{color:var(--orange)}
+.upload{border:1px dashed #cfbfa8;border-radius:26px;padding:19px;background:#f9f6eea6;text-align:center}
+.upload .actions>*{flex:1}
+.upload small{display:block;margin:12px 0 0}
+#samples{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:15px}
+#samples button{width:40px;height:40px}
+#samples img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #0002)}
+#samples button:hover{transform:translateY(-4px)}
+#samples small{margin:0}
+footer{text-align:center;color:#907d6c;font-size:12px;margin:22px 0 0}
+dialog{color:inherit;width:min(92%,490px);padding:24px;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#39271755;backdrop-filter:blur(4px)}
+dialog h2{font-size:20px}
+dialog .primary{width:100%;margin-top:18px;padding:12px}
+input,select{background:#f5f1eb;padding:11px 12px;width:100%;border-radius:12px;min-width:0;font-size:14px;margin-top:10px}
+label{display:block;font-size:13px;color:var(--muted)}
+#canvasBox{border-radius:20px;margin:15px 0 12px;height:245px;display:grid;place-items:center;overflow:hidden;background-color:#efe7da;background-image:radial-gradient(#d8cdbc 1px,transparent 1px);background-size:12px 12px}
+#canvasBox canvas{max-width:100%;max-height:234px;touch-action:none;cursor:crosshair;display:block}
+#canvasBox img{max-width:95%;max-height:225px}
+.tools{display:flex;gap:5px}
+.tools button{padding:8px 0;flex:1;border-radius:20px;background:#f4f0eb;font-size:13px}
+.tools .on{background:#68452e;color:white}
+input[type=range]{padding:0;accent-color:#964f2b;flex:1;margin:0}
+.tune{margin:12px 0 6px}
+#hint{font-size:12px;color:var(--muted)}
+video{width:100%;max-height:50vh;border-radius:17px;margin-top:15px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);padding:10px 22px;color:white;z-index:6;border-radius:30px}
+.library{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.library button{display:grid;justify-items:center;text-align:center;padding:10px 2px;border-radius:15px;background:#f6f2ec;overflow:hidden;font-size:13px}
+.library img{width:90px;height:90px}
+.library span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.dots button{height:28px;width:28px;border-radius:10px;background:#f3ede5}
+.dots .on{outline:1px solid #b66b35}
+.dots img{max-width:100%;max-height:100%}
+#err{color:#b13d24;margin-top:8px;font-size:13px}
+body.drag .upload{background:#f2dfc0;outline:2px dashed #aa6231}
+@media all{.calendar{padding:22px 18px}.grid{gap:6px}.day{border-radius:14px}.journal{padding:23px 16px}.content{gap:14px}.stats{gap:10px}.upload{padding:12px}.upload button{padding:9px}.stats span:last-child{display:none}main{padding:0 16px 18px}}
+@media all{main{max-width:570px}.content{grid-template-columns:1fr;gap:25px}header{padding:20px 0 17px}h1{font-size:24px}.brand svg{width:30px}.brand{gap:6px}h1 span{font-size:13px}header .pill{padding:7px 10px;font-size:12px}header .actions{gap:5px}.week{margin:16px 0 10px}.day{font-size:14px}.calendar{padding:18px 12px}.day{border-radius:12px}.stats{justify-content:space-around;margin-top:16px;padding-top:12px}.stage{height:150px}.stage .sticker{max-height:144px}.right{gap:12px}.journal{padding:18px}.monthnav{gap:4px}h2{font-size:19px}#demo{font-size:11px;padding:4px 8px}.library img{width:74px;height:74px}.monthnav .pill{font-size:12px;padding:6px 10px}header .pill svg{display:none}}
+
+body{background:#e8e4dd;display:grid;place-items:center;min-height:100dvh}
+main{width:min(100%,414px);height:min(95dvh,880px);border-radius:36px;box-shadow:0 12px 50px #46362020;overflow:auto;scrollbar-width:none;background:#f8f4eb;padding:0 15px 14px}
+header{padding:15px 4px 12px}.brand svg{height:34px}
+.card{border-radius:23px}.calendar{padding:15px}
+h2{font-size:18px}.monthnav .round{width:31px;height:31px;font-size:12px}
+.week{margin:13px 0 9px;font-size:11px}.day{aspect-ratio:1/1.09}
+.day.multi img{height:76%;width:65%}
+.day.multi img:first-child{left:1%;top:5%;transform:rotate(-13deg)}
+.day.multi img:nth-child(2){right:0;bottom:3%;transform:rotate(12deg)}
+.count{font-size:10px;min-width:17px;line-height:13px;top:-4px;right:-4px}
+.stats{font-size:12px;margin-top:15px;padding-top:10px}.stats b{font-size:21px}
+.content{gap:17px}
+.journal{padding:14px 15px 12px}.journal:before{width:68px;height:18px;left:calc(50% - 34px);top:-8px}
+#weekday{font-size:12px}
+#record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.entry{border-radius:17px;min-width:0;flex-direction:column;background:#f7f3ec;padding:9px 4px 7px;gap:4px}
+.entry img{width:100%;height:82px;object-fit:contain;filter:drop-shadow(0 3px 3px #73461d26);transform:rotate(-6deg)}
+.entry:nth-child(even) img{transform:rotate(6deg)}
+.entry span{max-width:95%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
+.entry:only-child,#empty{grid-column:1/-1}
+#empty{padding:18px 0;background:#f7f3ec;border-radius:14px;color:var(--muted)}
+.upload{padding:0;border:none;background:none}
+.upload .actions button{padding:12px 6px}.upload small{margin-top:7px;font-size:11px}
+#samples{margin-top:6px}#samples button{width:34px;height:34px}
+footer{font-size:11px;margin-top:8px}
+dialog{width:min(95%,398px);padding:18px;max-height:89dvh;border-radius:26px}
+dialog h2{max-width:80%;overflow-wrap:anywhere}
+#note{text-align:center}#canvasBox{height:190px}#canvasBox canvas,#canvasBox img{max-height:181px}
+@media(max-width:480px){main{width:100%;height:100dvh;border-radius:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
+@media(max-width:370px){h1{font-size:21px}.brand svg{display:none}.calendar{padding:12px}.grid{gap:4px}.day{border-radius:10px}}
+
+body{grid-template-columns:100%}
+.when{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:0 5px}
+.when input{margin:0;width:auto;background:none;padding:9px 0}
+.kinds{display:flex;padding:4px;background:#f3efe9;border-radius:16px;margin-top:8px}
+.kinds label{flex:1;position:relative;cursor:pointer}
+.kinds input{position:absolute;opacity:0;inset:0;margin:0;height:100%;cursor:pointer}
+.kinds span{display:block;text-align:center;font-size:14px;padding:9px;color:#857568;border-radius:12px}
+.kinds :checked+span{background:white;color:#804426;font-weight:600;box-shadow:0 2px 6px #42200613}
+.kinds :focus-visible+span{outline:2px solid #ad7038}
+#memo{padding:14px}
+
+#when{width:100%;padding:13px 5px;color:var(--muted)}
+#when span{color:var(--ink);font-weight:500}
+#coffeeDates .line{margin:14px 0;border-top:1px solid var(--line);padding-top:16px}
+#coffeeDates .round{font-size:23px;background:#f6f1eb;border:none}
+.dates{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;align-items:center}
+.dates small{color:var(--muted);padding:8px 0}
+.dates button{height:clamp(39px,5.4dvh,48px);font-size:15px}
+.dates span{display:grid;place-items:center;width:35px;height:35px;border-radius:50%}
+.dates .now span{box-shadow:inset 0 0 0 1px #ce935f}
+.dates [aria-pressed=true] span{background:var(--ink);color:white;box-shadow:none}
+.returnToday{margin-top:12px;width:100%;background:#f6efe6;padding:13px;border-radius:15px;color:#8f4c25}
+#bills{margin-top:12px;font-size:14px}#bills summary{padding:9px;cursor:pointer}#bills label{display:flex;align-items:center;gap:9px;padding:11px 5px;border-top:1px solid var(--line);overflow-wrap:anywhere}#bills input{width:17px;margin:0;flex:none;accent-color:#583827}
+</style>
+<main>
+<header><div class="row brand"><svg viewBox="0 0 38 38"><path d="M6 15h22q0 16-11 16T6 15Zm22 2q9-2 6 5-1 3-8 3M4 33q13 4 26 0M13 11q-3-3 0-5m6 4q-4-4 0-8m5 9q-2-2 0-5" stroke-width="2"/></svg><h1>Coffee<span>还是</span>Tea</h1></div><div class="actions"><button id="demo" hidden>示例日历</button><button class="pill" id="album"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM7 3h10M4 17l5-5 5 5 3-3 3 3"/><circle cx="15" cy="10" r="1"/></svg>贴纸册</button></div></header>
+<div class="content">
+<section class="calendar card">
+<div class="line"><h2 id="month"></h2><div class="row monthnav"><button class="round" id="prev" aria-label="上月">❮</button><button class="pill" id="today">今天</button><button class="round" id="next" aria-label="下月">❯</button></div></div>
+<div class="grid week"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+<div class="grid" id="days"></div><div class="stats" id="stats"></div>
+</section>
+<div class="right">
+<section class="journal card"><div class="line"><h2 id="date"></h2><span class="muted" id="weekday"></span></div>
+<div id="record"></div></section>
+<section class="upload"><div class="actions"><button class="primary" id="upload"><svg viewBox="0 0 24 24"><path d="M12 3v13M6 9l6-6 6 6M3 15v5h18v-5"/></svg>选照片</button><button class="light" id="capture"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>拍照</button></div><small>也可以拖入照片，或直接 Ctrl + V 粘贴</small><div id="samples"></div></section>
+</div></div>
+<footer>照片在本机抠图，贴纸保存在当前浏览器中。</footer>
+</main>
+<input id="file" hidden type="file" accept="image/*">
+<dialog id="pop"><div class="line"><h2 id="title"></h2><button class="round" id="close" aria-label="关闭">✕</button></div><div id="body"></div><div id="err"></div></dialog><div id="toast" hidden></div>

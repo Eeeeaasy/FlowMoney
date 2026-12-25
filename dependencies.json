@@ -1,0 +1,26 @@
+{
+  "deps/tess.aar": {
+    "url": "https://repo.maven.apache.org/maven2/com/rmtheis/tess-two/9.1.0/tess-two-9.1.0.aar",
+    "sha256": "99f307367539699e3fddd09e0f27f24af14655c545b7b8ccea29277266c10ad8"
+  },
+  "deps/legacy.traineddata": {
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata/3.04.00/eng.traineddata",
+    "sha256": "c0515c9f1e0c79e1069fcc05c2b2f6a6841fb5e1082d695db160333c1154f06d"
+  },
+  "deps/chi-legacy.traineddata": {
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata/3.04.00/chi_sim.traineddata",
+    "sha256": "323ae74d4a2ff49e932dbb4d6282fe0e67ddfafda075ec85803ecd077207454c"
+  },
+  "coffee/ort.js": {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/ort.wasm.min.js",
+    "sha256": "654435ead2d823e56d5893ec53be49f6ddb7e827096561aae63501071470cf23"
+  },
+  "coffee/simd.wasm": {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/ort-wasm-simd.wasm",
+    "sha256": "6783fcd6647ce1b426a527c31412a9c40894552faa609e9c931b3239a3438071"
+  },
+  "coffee/u2netp.onnx": {
+    "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
+    "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+  }
+}

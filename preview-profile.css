@@ -1,0 +1,26 @@
+.account{width:100%;gap:14px;text-align:left;justify-content:flex-start}
+.account>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.account b{font-size:20px}.account small,.binRow small{display:block;margin-top:6px}
+.person .portrait{width:57px;height:57px;display:grid;place-items:center;background:#f5eedc;border-radius:50%;font-size:31px;flex:none}
+.bookCount{margin-top:17px;padding-top:15px;border-top:1px dashed #dedbcf;color:var(--sub);font-size:13px}
+.bookCount b{font-size:16px;color:var(--ink)}
+.group h3{font-size:13px;color:var(--sub);font-weight:500}
+.group .manage small{margin-left:auto}
+.group .manage:last-child{border:none;padding-bottom:0}
+.group svg,.account svg{width:17px;color:#908d83}
+.danger{color:#ae483a;padding:9px 0}
+.binRow{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.binRow .line b:last-child{white-space:nowrap}
+.binRow .danger{margin-left:20px}
+#pickHeader button,#pickBills{padding:9px 5px;font-size:13px;color:var(--green)}
+#pickHeader button+button{margin-left:10px}
+.row .tick{flex:none}
+.row:has(.tick){gap:7px;padding:0 11px}
+.row:has(.checked){background:#eff6ef}
+.row[data-bill]{user-select:none;-webkit-touch-callout:none}
+#applyTag:disabled{opacity:.4}
+@media(max-width:380px){.tools{gap:0}.tools .icon{width:32px}#demo{padding:8px 10px}h1 .sketch{display:none}}
+#pickPhoto{display:flex;align-items:center;flex-direction:column;margin:18px auto 12px;gap:10px;color:var(--green)}
+#photoPreview{width:88px;height:88px;border-radius:50%;background:#f5efdf;font-size:42px;display:grid;place-items:center}
+#photoPreview img,.portrait img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:50%}
+#photoFile[hidden]{display:none}

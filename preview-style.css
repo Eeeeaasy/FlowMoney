@@ -1,0 +1,63 @@
+:root{--ink:#242720;--sub:#736f65;--green:#1d604a;--bg:#f7f5ee;--line:#eeece4}
+body{background:#e1e4dc}
+header{padding-top:15px;padding-bottom:15px}
+h1{position:relative;font:700 30px KaiTi,serif;letter-spacing:1px;isolation:isolate}
+h1:after{content:"";position:absolute;bottom:0;left:0;width:94%;height:5px;background:#e26545;transform:rotate(-3deg);clip-path:polygon(0 25%,40% 8%,95% 20%,100% 58%,72% 78%,2% 100%);z-index:-1}
+h1 .sketch{position:absolute;left:calc(100% + 9px);top:-3px;width:46px;height:40px;transform:rotate(6deg)}
+@media(max-width:360px){h1 .sketch{display:none}h1{font-size:25px}}
+#demo{border-radius:25px;background:var(--ink);color:#fffaf1;padding:9px 15px;font-size:13px;margin-right:3px}
+.month,article,#sheet{background:#fffefa}
+.month,article{border-radius:17px;box-shadow:0 1px 0 #5e502410}
+.month{min-height:55px;padding-block:7px}
+main .date{background:#faf9f3;border-bottom:1px dashed #e5e0d5}
+#app .badge.emoji,.tagRow .emoji{background:#f5f2e9;border-radius:50%}
+.copy strong{font-size:15px;font-weight:600}
+.money,.figure{font-variant-numeric:tabular-nums}
+.money{font-size:17px}
+.segment,.tagTabs{background:#ebe9df}
+.segment .on{color:var(--ink);background:#fffefa}
+#app nav{background:#fffefa;border-color:#e9e6db;box-shadow:0 5px 20px #33271b14}
+#app nav button[aria-current]{background:#242720;color:white}
+.askFlow{background:#e6eee4;color:#235744}
+.trendNote{color:#8b5137}
+#app .identity .badge{background:#f5efdf;color:#252723}
+.identity .sketch{width:38px;height:38px}
+#dupCheck{width:min(90vw,354px);padding:22px;border-radius:23px;background:#fffef9;border:1px solid #ece8dd;color:var(--ink);box-shadow:0 18px 52px #24272025}
+#dupCheck::backdrop{background:#1f281f57;backdrop-filter:blur(3px)}
+#dupCheck p{line-height:1.65;color:var(--sub);margin:12px 0}
+#dupCheck .match{background:#f7f4ea;border-radius:13px;padding:14px;overflow-wrap:anywhere}
+#dupCheck small{display:block;margin-top:7px;line-height:1.55}
+#dupCheck .actions{display:flex;gap:10px;margin-top:18px}
+#dupCheck button{border-radius:13px;background:#edece4;padding:13px 5px;flex:1}
+#dupCheck button:last-child{background:var(--ink);color:white}
+#dupCheck .cancel{background:none;font-size:22px;flex:none;padding:0;width:32px}
+#dupCheck .actions button:last-child{background:var(--ink);color:white}
+#dupCheck .line .cancel{background:transparent;color:#645e53}
+#dupCheck .match .line{gap:12px}
+#dupCheck .match b:last-child{white-space:nowrap}
+.links{border-top:1px dashed #dadad1;margin-top:12px;padding-top:10px}
+.links .add{margin-left:16px;font-size:13px}
+.linkedPhotos{display:flex;gap:7px;overflow-x:auto}
+.linkedPhotos button{width:74px;flex:none;padding:6px 0}
+.linkedPhotos img,.albumGrid img{width:100%;height:64px;object-fit:contain}
+.linkedPhotos small,.albumGrid span,.albumGrid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pickAlbum{width:min(92vw,380px);padding:20px;border:none;border-radius:24px;color:var(--ink);background:#fffefa;max-height:87dvh}
+#pickAlbum::backdrop{background:#17251f69}
+#pickAlbum p{font-size:13px;line-height:1.6}
+.albumGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:49dvh;overflow:auto}
+.albumGrid button{min-width:0;padding:7px 3px;border-radius:14px;background:var(--bg);position:relative}
+.albumGrid [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green);background:#e4f2eb}
+.albumGrid [aria-pressed=true]:after{content:'✓';position:absolute;top:4px;right:4px;border-radius:50%;background:var(--green);color:white;width:19px;line-height:19px}
+
+/* 每个日期一张小票，仅应用于账单列表 */
+main>article:has(>section[id^="day"]){
+ background:transparent;border-radius:0;box-shadow:none;overflow:visible;filter:drop-shadow(0 1px 1px #67472521);
+}
+main>article>section[id^="day"]{
+ position:relative;background:#fffefa;border:0;
+ mask:conic-gradient(from -45deg at 50% 100%,#000 90deg,transparent 0) bottom left/10px 5px repeat-x,
+ conic-gradient(from 135deg at 50% 0,#000 90deg,transparent 0) top left/10px 5px repeat-x,
+ linear-gradient(black,black) center/100% calc(100% - 9px) no-repeat;
+}
+main>article>section[id^="day"]+section{margin-top:12px}
+main>article>section[id^="day"]>.date{background:#fffefa}

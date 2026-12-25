@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/paper_widget" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
+ <LinearLayout android:id="@+id/widget_open" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical">
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="流记   ·   今日支出" android:textColor="#645F55" android:textSize="13sp"/>
+  <TextView android:id="@+id/widget_today" android:layout_width="match_parent" android:layout_height="38dp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="25sp" android:gravity="center_vertical" android:maxLines="1" android:textStyle="bold" android:textColor="#262521" android:text="¥0.00"/>
+  <TextView android:id="@+id/widget_month" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#645F55" android:textSize="13sp" android:text="本月支出  ¥0.00"/>
+ </LinearLayout>
+ <TextView android:id="@+id/widget_add" android:layout_width="46dp" android:layout_height="46dp" android:gravity="center" android:text="＋" android:contentDescription="记一笔" android:textColor="#FFFFFF" android:textSize="24sp" android:background="@drawable/plus_widget"/>
+</LinearLayout>
