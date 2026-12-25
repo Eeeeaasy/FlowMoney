@@ -11,13 +11,29 @@ ledger=page[:page.index('<script type="text/plain" id="coffee-page">')]+'</html>
 bridge=ledger[ledger.index('const storeKey='):ledger.index('\n',ledger.index("document.addEventListener('keydown',e=>",ledger.index('const storeKey=')))]
 ledger=ledger.replace(bridge,"""window.previewExpenses=()=>JSON.stringify(data.filter(a=>a.v<0).reverse())
 window.closeDiary=()=>switchPage(0)
+let deviceTimer
 function deviceSettings(){
- show('device','快捷记账',`<p>在微信或支付宝的单笔账单详情页，点控制中心的「记一笔」发起识别。仅在点击时读取付款页，识别在本机完成。</p>
+ show('device','快捷记账',`<p>打开微信或支付宝的单笔账单，点「记一笔」。仅在点击后读取付款页，在本机识别。</p>
  <button class="line manage" onclick="Flow.action('access')">付款页识别 <small id="access"></small></button>
+ <p id="accessHint" class="muted"></p>
  <button class="line manage" onclick="Flow.action('tile')">添加「记一笔」到控制中心</button>
- <button class="line manage" onclick="Flow.action('background')">后台与电池设置</button>
- <p class="muted">已开启但未连接时，请检查系统后台限制。也可在账单页手动记账。</p>`)
- refreshAccess()
+ <button class="line manage" role="switch" id="standby" onclick="Flow.action(Flow.standby()?'standbyOff':'standbyOn')">快捷记账稳定模式 <small id="standbyState"></small></button>
+ <p class="muted">开启后会显示常驻通知，点通知也能记账。可能增加耗电，系统仍可能停止服务。</p>
+ <button class="line manage" onclick="Flow.action('background')">应用与后台设置 <small>打开</small></button>
+ <p class="muted">小米 / 澎湃 OS：在应用信息中允许通知，将省电策略设为「无限制」。如有「后台自启动」，可在系统设置中搜索并允许流记。</p>`)
+ clearTimeout(deviceTimer)
+ function updateDevice(){
+  if(mode!=='device'||!$('#standby'))return
+  if(!document.hidden){
+   refreshAccess()
+   const state=$('#access').textContent, active=Flow.standby()
+   $('#accessHint').textContent=state==='已连接'?'':state==='去开启'?'点击上方入口，在无障碍设置中开启流记。':state.includes('已开启')?'开关已打开，正在等待系统连接。长时间未恢复请检查后台限制。':'暂时无法确认连接，请检查系统无障碍设置。'
+   $('#standby').setAttribute('aria-checked',String(active))
+   $('#standbyState').textContent=active?'已开启':'已关闭'
+  }
+  deviceTimer=setTimeout(updateDevice,900)
+ }
+ updateDevice()
 }
 function restoreLocal(){
  show('localCopy','恢复上次保存前的账本？','<p>恢复后会替换当前账单、标签、个人设置和回收站，贴纸保持不变。</p><button class="save" id="loadLocal">恢复上一个版本</button>')
@@ -29,6 +45,7 @@ function restoreLocal(){
  }
 }
 window.nativeBack=()=>{
+ if(document.getElementById('saveFailure'))return
  if($('#dupCheck')?.open)return $('#dupCheck').close()
  if(tab===3){
   const frame=$('#diary').contentWindow
@@ -43,7 +60,7 @@ window.widgetEntry=(add=true)=>{closeSheet();switchPage(0);const dt=new Date();y
 assert 'flow-preview-book' not in ledger
 ledger=ledger.replace("frame.srcdoc=document.getElementById('coffee-page').textContent.replaceAll('__ENDSCRIPT__','</'+'script')","frame.src='https://coffee.invalid/'")
 ledger=ledger.replace("if(Flow.first14()&&(data.length||pending.length))resetBook()","")
-ledger=ledger.replace("效果预览','widget()", "添加到桌面','Flow.pin()").replace("网页版','tipsPage()", "流记 0.23','tipsPage()")
+ledger=ledger.replace("效果预览','widget()", "添加到桌面','Flow.pin()").replace("网页版','tipsPage()", "流记 0.25','tipsPage()")
 ledger=ledger.replace("模拟付款识别','体验推荐','demoPayment()", "快捷记账','权限与后台','deviceSettings()")
 ledger=ledger.replace('网页预览含示例数据，保存在当前浏览器，与手机独立。清除浏览器数据前请先备份。','账本保存在本机，自动保留上一次修改前的账本副本。卸载或清除数据前请导出完整备份。')
 ledger=ledger.replace('<button class="line manage" onclick="backup()">','<button class="line manage" onclick="restoreLocal()">恢复上次修改前的账本</button><button class="line manage" onclick="backup()">')

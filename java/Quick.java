@@ -10,53 +10,78 @@ import com.googlecode.tesseract.android.ResultIterator;
 import java.io.*;
 
 public class Quick extends Activity {
- static boolean busy;
- static int sequence;
+ static final ScanGate gate=new ScanGate();
+ static final Handler retry=new Handler(Looper.getMainLooper());
+ static long ticket,start;
+ static android.content.Context app;
+ static long now(){return SystemClock.elapsedRealtime();}
  protected void onCreate(Bundle b){
   super.onCreate(b);
+  if(b==null)begin();
   finish();
-  if(busy||waiting){Toast.makeText(this,"正在处理上一笔，请稍候",Toast.LENGTH_SHORT).show();return;}
-  waiting=true;
-  long now=SystemClock.elapsedRealtime();
-  resumeRequest(getApplicationContext(),now);
  }
- static boolean waiting;
- static final Handler retry=new Handler(Looper.getMainLooper());
- static void resumeRequest(android.content.Context context,long start){
-  long elapsed=SystemClock.elapsedRealtime()-start;
+ protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);begin();finish();}
+ void begin(){
+  app=getApplicationContext();
+  long id=gate.begin(now());
+  if(id==0){Toast.makeText(app,"正在处理上一笔，请稍候",Toast.LENGTH_SHORT).show();return;}
+  ticket=id;start=now();
+  retry.removeCallbacksAndMessages(null);
+  retry.postDelayed(()->resumeRequest(id),450);
+ }
+ static void connected(){
+  if(!gate.pending(ticket)||now()-start<450)return;
+  final long id=ticket;
+  retry.removeCallbacksAndMessages(null);
+  retry.post(()->resumeRequest(id));
+ }
+ static void resumeRequest(long id){
+  if(!gate.pending(id))return;
   Receipt service=Receipt.active;
-  if(elapsed<450 || (service==null && elapsed<7500&&!"去开启".equals(Receipt.status(context)))){
-   if(elapsed>=450 && elapsed<650)
-    Toast.makeText(context,"正在连接付款页识别，请停留在账单页",Toast.LENGTH_SHORT).show();
-   retry.postDelayed(()->resumeRequest(context,start),elapsed<450?450-elapsed:200);
-   return;
+  long time=now();
+  if(service==null||!gate.valid(id,time)){
+   boolean disabled="去开启".equals(Receipt.status(app));
+   if(!disabled&&gate.valid(id,time)){
+    if(time-start<650)Toast.makeText(app,"正在连接，请停留在付款详情页",Toast.LENGTH_SHORT).show();
+    retry.postDelayed(()->resumeRequest(id),250);return;
+   }
+   gate.finish(id);
+   String msg=disabled?"请在无障碍设置开启流记的付款页识别":
+     service==null?"服务暂未连接，请到「我的 → 快捷记账」查看后台限制":"请求已过期，请重新点击记一笔";
+   Toast.makeText(app,msg,Toast.LENGTH_LONG).show();return;
   }
-  waiting=false;
-  if(service==null || elapsed>8500){
-   String state=Receipt.status(context);
-   String msg="去开启".equals(state)?"请在无障碍设置开启流记的付款页识别":
-    service!=null?"识别请求已过期，请重新点记一笔":"付款页识别未连接，请到流记「我的」检查后台限制";
-   Toast.makeText(context,msg,Toast.LENGTH_LONG).show();
-   return;
-  }
-  busy=true;
-  final int ticket=++sequence;
+  if(!gate.startRead(id,time))return;
   service.h.postDelayed(()->{
-   if(busy&&ticket==sequence){sequence++;error(service,"识别超时，请再点一次记一笔");}
-  },25000);
-  read(service,4);
+   if(gate.finish(id))notifyError(service,"识别超时，请再点一次记一笔");
+  },ScanGate.READ_MS);
+  attempt(service,id,6);
+ }
+ static void notifyError(Receipt s,String reason){
+  Toast.makeText(s,"流记 · "+reason,Toast.LENGTH_LONG).show();
  }
  static void error(Receipt s,String reason){
-  busy=false;s.note(reason);Toast.makeText(s,"流记 · "+reason,Toast.LENGTH_LONG).show();
+  if(s==Receipt.active&&gate.finish(ticket))notifyError(s,reason);
  }
- static void read(Receipt s,int retries){
-  if(s!=Receipt.active){busy=false;return;}
+ static boolean live(Receipt s,long id){
+  if(s!=Receipt.active||ticket!=id)return false;
+  if(gate.valid(id,now()))return true;
+  error(s,"请求已过期，请重新点击记一笔");return false;
+ }
+ static void attempt(Receipt s,long id,int retries){
+  if(!live(s,id))return;
+  try{read(s,id,retries);}
+  catch(RuntimeException ex){
+   if(retries>0)s.h.postDelayed(()->attempt(s,id,retries-1),220);
+   else error(s,"页面暂时不可用，请重新打开付款详情页");
+  }
+ }
+ static void read(Receipt s,long id,int retries){
   AccessibilityNodeInfo root=s.getRootInActiveWindow();
   String pkg=root==null?"":String.valueOf(root.getPackageName());
   boolean wx=Receipt.WX.equals(pkg);
   if(!wx&&!"com.eg.android.AlipayGphone".equals(pkg)){
    if(root!=null)root.recycle();
-   if(retries>0)s.h.postDelayed(()->read(s,retries-1),220);
+   if(retries>0)s.h.postDelayed(()->attempt(s,id,retries-1),220);
    else error(s,"请停留在微信或支付宝的单笔详情页，再点记一笔");
    return;
   }
@@ -71,18 +96,20 @@ public class Quick extends Activity {
   Capture.take(s,from,pkg,window,info);
  }
  static void done(Receipt s,String from,long value,Details info){
-  busy=false;
+  if(!live(s,ticket))return;
   try{
    String draft=new org.json.JSONObject().put("ch",from).put("v",value).put("name","")
     .put("desc",info.desc).put("side",info.side).put("date",info.date).put("time",info.time).toString();
    s.startActivity(new android.content.Intent(s,Main.Confirm.class)
     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
     .putExtra("draft",draft));
+   gate.finish(ticket);
   }catch(Exception e){error(s,"无法打开记账面板");}
  }
  static class Capture {
   static boolean same(Receipt s,String pkg,int window){
-   AccessibilityNodeInfo n=s.getRootInActiveWindow();
+   AccessibilityNodeInfo n;
+   try{n=s.getRootInActiveWindow();}catch(RuntimeException e){return false;}
    if(n==null)return false;
    try{return s==Receipt.active&&window==n.getWindowId()&&pkg.equals(String.valueOf(n.getPackageName()));}
    finally{n.recycle();}
@@ -92,13 +119,13 @@ public class Quick extends Activity {
    else error(s,reason);
   }
   static void take(Receipt s,String from,String pkg,int window,Details info){
-   final int ticket=sequence;
+   final long id=ticket;
    try{
     s.takeScreenshot(0,s.getMainExecutor(),new AccessibilityService.TakeScreenshotCallback(){
-     public void onFailure(int code){if(ticket==sequence)fallback(s,from,pkg,window,info,"系统无法截取此页，请换到单笔账单详情重试");}
+     public void onFailure(int code){if(live(s,id))fallback(s,from,pkg,window,info,"系统无法截取此页，请换到单笔账单详情重试");}
      public void onSuccess(AccessibilityService.ScreenshotResult shot){
       try(android.hardware.HardwareBuffer buffer=shot.getHardwareBuffer()){
-       if(ticket!=sequence)return;
+       if(!live(s,id))return;
        if(!same(s,pkg,window)){error(s,"页面已切换，请重新点击");return;}
        Bitmap image=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
        if(image==null){fallback(s,from,pkg,window,info,"无法读取画面");return;}
@@ -120,17 +147,17 @@ public class Quick extends Activity {
           catch(Exception|LinkageError ignored){}
          }
          s.h.post(()->{
-          if(ticket!=sequence)return;
+          if(!live(s,id))return;
           if(same(s,pkg,window))done(s,from,value,info);
           else error(s,"已离开付款页面，本次识别已取消");
          });
-        }catch(Exception|LinkageError ex){s.h.post(()->{if(ticket==sequence)fallback(s,from,pkg,window,info,"此设备无法使用离线识别");});}
+        }catch(Exception|LinkageError|OutOfMemoryError ex){s.h.post(()->{if(live(s,id))fallback(s,from,pkg,window,info,"此设备无法使用离线识别");});}
         finally{copy.recycle();}
        }).start();
-      }catch(RuntimeException ex){fallback(s,from,pkg,window,info,"系统无法读取此页");}
+      }catch(RuntimeException|OutOfMemoryError ex){fallback(s,from,pkg,window,info,"系统无法读取此页");}
      }
     });
-   }catch(RuntimeException ex){fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
+   }catch(RuntimeException|OutOfMemoryError ex){fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
   }
   static long ocr(Receipt s,Bitmap screen,boolean group)throws IOException{
    File dir=new File(s.getFilesDir(),"ocr/tessdata");dir.mkdirs();
@@ -140,7 +167,6 @@ public class Quick extends Activity {
      byte[] buf=new byte[65536];int n;while((n=in.read(buf))>0)out.write(buf,0,n);
     }
    }
-   TessBaseAPI api=new TessBaseAPI();
    Bitmap crop;
    {
     int w=screen.getWidth(),h=screen.getHeight();int[] data=new int[w*h];
@@ -158,6 +184,7 @@ public class Quick extends Activity {
     crop.recycle();crop=contrast;
     }
    }
+   TessBaseAPI api=new TessBaseAPI();
    try{
     if(!api.init(dir.getParent()+"/","eng"))throw new IOException();
     api.setPageSegMode(11);api.setImage(crop);api.getUTF8Text();

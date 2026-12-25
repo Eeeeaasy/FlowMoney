@@ -500,8 +500,18 @@ const quick=Flow.draft()
 let draft,waitingIndex=-1
 function persist(){
  for(const a of data)if(!a.uid)a.uid=crypto.randomUUID()
- if(!Flow.save(JSON.stringify(snapshot()))){
-  document.body.innerHTML='<div style="padding:30px">本次更改未保存，账本已更新或空间不足。请重新打开应用核对。</div>'
+ if(document.getElementById('saveFailure'))throw Error('reload required')
+ let saved=false
+ try{saved=Flow.save(JSON.stringify(snapshot()))}catch{}
+ if(!saved){
+  const box=document.createElement('dialog')
+  box.id='saveFailure'
+  box.style.cssText='max-width:min(84vw,340px);border:0;border-radius:20px;padding:22px;color:#24251f;background:#fffdf8;margin:auto'
+  box.innerHTML='<strong>本次更改未保存</strong><p style="line-height:1.6">账本可能已在其他窗口更新，或设备空间不足。重新读取会放弃本次更改。</p><button style="width:100%;border-radius:24px;padding:12px;background:#24251f;color:white">重新读取账本</button>'
+  box.oncancel=e=>e.preventDefault()
+  box.querySelector('button').onclick=()=>Flow.action('reload')
+  document.body.append(box)
+  box.showModal()
   throw Error('save failed')
  }
 }

@@ -23,13 +23,19 @@ public class Receipt extends AccessibilityService {
  final Handler h=new Handler(Looper.getMainLooper());
  int window=-1,remaining;
  boolean detail,offered,queued;
- protected void onServiceConnected(){super.onServiceConnected();reset();active=this;}
- public void onRebind(Intent intent){super.onRebind(intent);reset();active=this;}
+ protected void onServiceConnected(){super.onServiceConnected();connect();}
+ void connect(){
+  if(active!=null && active!=this)active.disconnect();
+  active=this;
+  Standby.refresh();
+  Quick.connected();
+ }
+ public void onRebind(Intent intent){super.onRebind(intent);connect();}
  public void onInterrupt(){reset();}
  public boolean onUnbind(Intent intent){disconnect();return super.onUnbind(intent);}
  public void onDestroy(){disconnect();super.onDestroy();}
- void disconnect(){if(active==this)active=null;reset();}
- void reset(){if(active==null||active==this){Quick.busy=false;Quick.sequence++;}h.removeCallbacksAndMessages(null);window=-1;offered=false;queued=false;}
+ void disconnect(){if(active==this){active=null;Standby.refresh();}reset();}
+ void reset(){if(active==null||active==this){Quick.gate.disconnect();}h.removeCallbacksAndMessages(null);window=-1;offered=false;queued=false;}
  void note(String message){
   String stamp=new java.text.SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date());
   getSharedPreferences("book",0).edit().putString("receiptNote",stamp+"  "+message).apply();
@@ -46,7 +52,7 @@ public class Receipt extends AccessibilityService {
   }
   for(int i=0;i<node.getChildCount()&&remaining>0;i++){
    AccessibilityNodeInfo child=node.getChild(i);
-   if(child!=null){collect(child,out,depth+1);child.recycle();}
+   if(child!=null)try{collect(child,out,depth+1);}finally{child.recycle();}
   }
  }
 }

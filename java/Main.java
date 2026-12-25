@@ -102,6 +102,13 @@ public class Main extends Activity {
   super.onResume();
   if(ready){if(current()!=revision)loadPage();else web.evaluateJavascript("refreshAccess()",null);}
  }
+ public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(code,permissions,results);
+  if(code==51){
+   if(results.length>0&&results[0]==0)Standby.enable(this);
+   else notifyUser("稳定模式需要显示常驻通知，可在应用设置中允许通知。控制中心仍可使用。");
+  }
+ }
  public void onBackPressed(){web.evaluateJavascript("nativeBack()",null);}
  protected void onDestroy(){web.destroy();db.close();super.onDestroy();}
  protected void onActivityResult(int request,int result,Intent intent){
@@ -156,15 +163,23 @@ public class Main extends Activity {
   @JavascriptInterface public boolean clearLegacy(){
    return getSharedPreferences("book",0).edit().clear().commit();
   }
+  @JavascriptInterface public boolean standby(){return Standby.running!=null;}
   @JavascriptInterface public String accessState(){return Receipt.status(Main.this);}
   @JavascriptInterface public void action(String s){
    runOnUiThread(()->{
+    if(s.equals("standbyOn")){
+     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)
+      requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},51);
+     else Standby.enable(Main.this);
+    }
+    if(s.equals("standbyOff"))stopService(new Intent(Main.this,Standby.class));
     if(s.equals("background"))try{
      startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));
     }catch(RuntimeException e){notifyUser("请在系统应用管理中查看流记的电池设置");}
     if(s.equals("tile"))QuickTile.add(Main.this);
     if(s.equals("reload"))loadPage();
-    if(s.equals("access"))startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    if(s.equals("access"))try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}
+    catch(RuntimeException e){notifyUser("请在系统设置中搜索无障碍，选择流记");}
     if(s.equals("close"))finish();
     if(s.equals("saved")){notifyUser("已记账");finish();}
    });
@@ -176,19 +191,22 @@ public class Main extends Activity {
      .putExtra(Intent.EXTRA_TITLE,"流记-"+new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+(excel?".xlsx":".json")),1));
   }
   @JavascriptInterface public String previous(){
-   db.beginTransaction();
    try{
+    db.beginTransaction();
+    try{
     JSONObject b=new JSONObject(DatabaseUtils.stringForQuery(db,"SELECT payload FROM previous WHERE id=-1",null));
     JSONArray rows=new JSONArray();
     try(Cursor c=db.rawQuery("SELECT payload FROM previous WHERE id>=0 ORDER BY id",null)){
      while(c.moveToNext())rows.put(new JSONObject(c.getString(0)));
     }
     return b.put("data",rows).toString();
-   }catch(Exception ex){return null;}finally{db.endTransaction();}
+    }finally{db.endTransaction();}
+   }catch(Exception ex){return null;}
   }
   @JavascriptInterface public String load(){
-   db.beginTransaction();
    try{
+    db.beginTransaction();
+    try{
     revision=current();
     if(revision==0)return new JSONObject().put("legacy",legacy()).toString();
     JSONObject book=new JSONObject(DatabaseUtils.stringForQuery(db,"SELECT payload FROM config WHERE id=1",null));
@@ -197,11 +215,13 @@ public class Main extends Activity {
      while(c.moveToNext())rows.put(new JSONObject(c.getString(0)));
     }
     return book.put("data",rows).toString();
-   }catch(Exception e){revision=-1;return null;}finally{db.endTransaction();}
+    }finally{db.endTransaction();}
+   }catch(Exception e){revision=-1;return null;}
   }
   @JavascriptInterface public boolean save(String payload){
-   db.beginTransaction();
    try{
+    db.beginTransaction();
+    try{
     if(revision!=current())return false;
     JSONObject book=new JSONObject(payload);
     JSONArray rows=(JSONArray)book.remove("data");
@@ -219,8 +239,14 @@ public class Main extends Activity {
      }
     }
     db.execSQL("INSERT OR REPLACE INTO config VALUES(1,?,?)",new Object[]{revision+1,book.toString()});
-    db.setTransactionSuccessful();revision++;web.postDelayed(()->LedgerWidget.refresh(Main.this),100);return true;
-   }catch(Exception e){return false;}finally{db.endTransaction();}
+    db.setTransactionSuccessful();
+    }finally{db.endTransaction();}
+   }catch(Exception e){return false;}
+   revision++;
+   web.postDelayed(()->{
+    try{LedgerWidget.refresh(Main.this);}catch(RuntimeException ignored){}
+   },100);
+   return true;
   }
  }
 }

@@ -2,7 +2,7 @@
 
 一款把记账和生活贴纸放在一起的 Android 应用。打开微信或支付宝的单笔付款详情，下拉控制中心点「记一笔」，核对金额、日期和商品说明，选好分类再保存。忘了拍照，也可以选一个品牌给当天的日历盖个章。
 
-**[下载 v0.23 测试版](https://github.com/Eeeeaasy/FlowMoney/releases/tag/v0.23)** · [构建与测试](#构建与测试) · [隐私与数据](#隐私与数据) · [依赖清单](dependencies.json)
+**[下载 v0.25 测试版](https://github.com/Eeeeaasy/FlowMoney/releases/tag/v0.25)** · [构建与测试](#构建与测试) · [隐私与数据](#隐私与数据) · [依赖清单](dependencies.json)
 
 | 账单 | 消费热力图 | 贴纸日历 | 月度分享卡 |
 |:---:|:---:|:---:|:---:|
@@ -36,6 +36,14 @@
 - [贴纸模块](coffee/) 包含分割、日历、照片与表单逻辑。
 - [preview.py](preview.py) 生成独立网页。[native-pages.py](native-pages.py) 移除网页模拟数据，接入安卓接口。修改基础页面时应同时验证两种构建。
 
+## 快捷记账稳定模式
+
+在「我的 → 快捷记账」中按需开启，默认关闭。允许通知后，常驻通知会显示付款页识别的连接状态。点通知或控制中心磁贴发起一次识别，可在通知栏或应用内关闭稳定模式。通知不显示账单内容。开启后可能增加耗电。
+
+小米 / 澎湃 OS 用户可在应用信息中允许通知，将省电策略设为「无限制」，并在系统设置中搜索「后台自启动」允许流记。不同版本菜单名称可能不同。
+
+如果显示「已开启 · 未连接」，请停留在详情页，点击后最多等待 8 秒。系统在此期间重新绑定即可继续识别。系统强行停止应用、重启设备或关闭授权后，可能需要手动重新开启。稳定模式不能替代无障碍授权。
+
 ## 构建与测试
 
 ### 网页预览
@@ -59,6 +67,13 @@ python -X utf8 prepare.py
 SDK 目录不同可传入 -Platform 指向 android.jar，-Tools 指向 Build Tools 目录。产物为 output/FlowMoney-debug.apk。脚本会生成仅用于本地调试的密钥，密钥和构建产物均不进入版本控制。自行构建的包与已发布测试包签名不同，无法直接覆盖安装。请先完整备份，勿直接卸载有数据的版本。
 
 ### 回归测试
+
+快捷识别的超时、重复点击和重连测试（启用 Java 断言）：
+
+```powershell
+javac -encoding UTF-8 -d output/gatetests java/ScanGate.java tests/ScanGateTest.java
+java -ea -cp output/gatetests cn.flow.local.ScanGateTest
+```
 
 使用 Node.js 22+ 和 Chrome。若 Chrome 不在 Windows 默认目录，设置 CHROME_PATH 为可执行文件路径。先完成网页预览构建。
 
@@ -89,6 +104,6 @@ node tests/run.cjs native
 
 ## 版本与限制
 
-v0.23 为测试版。最低 Android 8，截图辅助识别需要 Android 11 或更高版本。部分付款页面可能限制读取或截图，系统也可能回收无障碍服务。识别结果需要人工核对。部分品牌使用示意图标，商标归各自权利人所有。
+v0.25 为测试版。最低 Android 8，截图辅助识别需要 Android 11 或更高版本。部分付款页面可能限制读取或截图，系统也可能回收无障碍服务。识别结果需要人工核对。部分品牌使用示意图标，商标归各自权利人所有。
 
 第三方组件及来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。本仓库未指定对外开源许可。
