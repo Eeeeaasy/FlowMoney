@@ -180,7 +180,7 @@ public class Quick extends Activity {
   String from=wx?"微信":"支付宝";
   if(info.amount>0&&(Build.VERSION.SDK_INT<30||(!wx||!info.date.isEmpty()||info.group)&&(!info.desc.isEmpty()||info.side==2))){done(s,from,info.amount,info);return;}
   if(Build.VERSION.SDK_INT<30){error(s,"未读到金额，截屏识别需要安卓 11 或以上");return;}
-  Capture.take(s,from,pkg,window,info);
+  Capture.take(s,from,pkg,window,info,true);
  }
  // Only the currently visible confirmation may consume an OCR update.
  static final java.util.concurrent.ExecutorService worker=java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -234,7 +234,7 @@ public class Quick extends Activity {
    if(info.amount>0&&same(s,pkg,window))done(s,from,info.amount,info);
    else error(s,reason);
   }
-  static void take(Receipt s,String from,String pkg,int window,Details info){
+  static void take(Receipt s,String from,String pkg,int window,Details info,boolean first){
    final long id=ticket;
    if(info.amount<=0){
     // Load the digit model concurrently with the system screenshot request.
@@ -254,7 +254,8 @@ public class Quick extends Activity {
       try(android.hardware.HardwareBuffer buffer=shot.getHardwareBuffer()){
        if(!live(s,id))return;
        if(!same(s,pkg,window)){error(s,"页面已切换，请重新点击");return;}
-       trace.mark("系统截屏与窗口确认",now());
+       final long captured=now();
+       trace.mark("系统截屏与窗口确认",captured);
        Bitmap image=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
        if(image==null){fallback(s,from,pkg,window,info,"无法读取画面");return;}
        Bitmap copy;
@@ -271,7 +272,7 @@ public class Quick extends Activity {
         current.mark("识别排队与预热",now());
         long result=0;
         try{result=ocr(s,copy,info.group,current);}
-        catch(Exception|LinkageError|OutOfMemoryError ex){releaseEngine();}
+        catch(Exception|LinkageError|OutOfMemoryError ex){current.mark("金额引擎异常",now());releaseEngine();}
         final long value=result;
         // This callback owns the bitmap even if the service disconnects.
         new Handler(Looper.getMainLooper()).post(()->{
@@ -279,7 +280,10 @@ public class Quick extends Activity {
          if(!live(s,id)){copy.recycle();return;}
          if(value<=0||!same(s,pkg,window)){
           copy.recycle();
-          error(s,value<=0?"没有识别到可靠金额，请在单笔账单详情页重试":"已离开付款页，本次识别已取消");
+          if(value<=0&&first){
+           // The first frame may still contain the collapsing system shade.
+           s.h.postDelayed(()->retryFrame(s,id,from,pkg,window),Math.max(0L,600-(now()-captured)));
+          }else error(s,value<=0?"两次都没读清金额，请保持金额完整可见后再试":"已离开付款页，本次识别已取消");
           return;
          }
          info.amount=value;
@@ -290,6 +294,23 @@ public class Quick extends Activity {
      }
     });
    }catch(RuntimeException|OutOfMemoryError ex){s.h.removeCallbacks(timeout);fallback(s,from,pkg,window,info,"截屏不可用，请检查付款页识别权限");}
+  }
+  static void retryFrame(Receipt s,long id,String from,String pkg,int window){
+   if(!live(s,id))return;
+   try{
+    AccessibilityNodeInfo root=s.getRootInActiveWindow();
+    StringBuilder text=new StringBuilder();
+    try{
+     if(root==null||window!=root.getWindowId()||!pkg.equals(String.valueOf(root.getPackageName()))){
+      error(s,"已离开付款页，本次识别已取消");return;
+     }
+     s.remaining=220;s.collect(root,text,0);
+    }finally{if(root!=null)root.recycle();}
+    Details fresh=Details.parse(text.toString());
+    if(fresh.blocked){error(s,"页面已切换，本次识别已取消");return;}
+    trace.mark("重新确认页面并补拍",now());
+    take(s,from,pkg,window,fresh,false);
+   }catch(RuntimeException ex){error(s,"无法重新读取付款页，请重试");}
   }
   static void showAmount(Receipt s,String from,String pkg,Details info,Bitmap copy){
    if(info.side==2||(!info.desc.isEmpty()&&(!Receipt.WX.equals(pkg)||info.group||!info.date.isEmpty()))){
@@ -321,7 +342,7 @@ public class Quick extends Activity {
   static java.util.concurrent.ScheduledFuture<?> idle;
   static void releaseEngine(){
    TessBaseAPI old=digits;digits=null;
-   if(old!=null)old.end();
+   if(old!=null)try{old.end();}catch(RuntimeException|LinkageError ignored){}
   }
   static TessBaseAPI digitEngine(Receipt s)throws IOException{
    if(idle!=null)idle.cancel(false);
@@ -356,18 +377,26 @@ public class Quick extends Activity {
    }
    if(group)return 0;
    int top=h/10,height=h*47/100,left=w/4,width=w-2*left;
+   long backup=0;
    try{
     int[] pixels=new int[width*height];
     screen.getPixels(pixels,0,width,left,top,width,height);
     int[] rows=AmountImage.priceRows(pixels,width,height,w);
     timing.mark("定位居中金额",now());
     if(rows!=null){
+     backup=AmountImage.signedPrice(pixels,width,rows);
+     timing.mark("负号与数字轮廓复核",now());
      Bitmap small=Bitmap.createBitmap(screen,left,top+rows[0],width,rows[1]-rows[0]);
      long value=recognize(s,small,timing,"局部");
-     if(value>0)return value;
+     if(value>0)return checked(value,backup,timing);
     }
-   }catch(RuntimeException ex){releaseEngine();}
+   }catch(IOException|RuntimeException|LinkageError ex){timing.mark("局部识别异常",now());releaseEngine();}
+   if(backup>0){timing.mark("采用轮廓金额",now());return backup;}
    return recognize(s,Bitmap.createBitmap(screen,0,top,w,height),timing,"大范围");
+  }
+  static long checked(long value,long backup,ScanTrace timing){
+   if(backup>0&&backup!=value){timing.mark("金额复核冲突",now());return 0;}
+   return value;
   }
   static long recognize(Receipt s,Bitmap crop,ScanTrace timing,String path)throws IOException{
    String stage=path+"识别";

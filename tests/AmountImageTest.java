@@ -25,7 +25,34 @@ public final class AmountImageTest {
    assert AmountImage.priceRows(p,w,h,2*w)==null;
   }
  }
+ static void signedTests(){
+  int w=600,h=400;
+  int[] p=new int[w*h];
+  Arrays.fill(p,0xffffffff);
+  int x=176;
+  for(char c:"-12.80".toCharArray()){
+   int size=c=='-'?36:c=='.'?9:42;
+   for(int y=0;y<63;y++)for(int i=0;i<size;i++){
+    boolean ink;
+    if(c=='-')ink=y>=27&&y<36;
+    else if(c=='.')ink=y>=54;
+    else{
+     int bit=(y*18/63)*12+i*12/size;
+     ink=(Character.digit(PaidAt.MODELS[c-'0'].charAt(bit/4),16)&(8>>(bit%4)))!=0;
+    }
+    if(ink)p[(120+y)*w+x+i]=0xff111111;
+   }
+   x+=size+7;
+  }
+  int[] rows=AmountImage.priceRows(p,w,h,2*w);
+  assert AmountImage.signedPrice(p,w,rows)==1280;
+  for(int y=147;y<156;y++)Arrays.fill(p,y*w+176,y*w+212,0xff808080);
+  assert AmountImage.signedPrice(p,w,rows)==0;
+  for(int y=147;y<156;y++)Arrays.fill(p,y*w+176,y*w+212,0xffffffff);
+  assert AmountImage.signedPrice(p,w,rows)==0;
+ }
  public static void main(String[] args){
+  signedTests();
   priceTests();
   for(int h:new int[]{1600,2341,3200}){
    int w=h*45/100, first=h/6, end=h*39/100;

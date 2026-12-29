@@ -89,6 +89,52 @@ class AmountImage {
   if(best==0||runnerUp*5>=best*4)return null;
   return new int[]{Math.max(0,top-best/3),Math.min(height,top+best+best/3)};
  }
+ // Last resort for a clean signed price. Require two independent binarizations
+ // to agree on every digit, including exactly two after the decimal point.
+ static long signedPrice(int[] pixels,int w,int[] rows){
+  if(rows==null)return 0;
+  long a=readPrice(pixels,w,rows,100);
+  return a>0&&a==readPrice(pixels,w,rows,160)?a:0;
+ }
+ private static long readPrice(int[] pixels,int w,int[] rows,int threshold){
+  int h=rows[1]-rows[0],top=h,bottom=0;
+  boolean[] mask=new boolean[w*h],column=new boolean[w];
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+   if(luma(pixels[(rows[0]+y)*w+x])>=threshold)continue;
+   mask[y*w+x]=column[x]=true;
+   top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+  }
+  int size=bottom-top;
+  if(size<16||top==0||bottom==h)return 0;
+  StringBuilder price=new StringBuilder();
+  int previous=0;
+  for(int x=0;x<w;){
+   if(!column[x]){x++;continue;}
+   int left=x,lo=bottom,hi=top;
+   while(x<w&&column[x]){
+    for(int y=top;y<bottom;y++)if(mask[y*w+x]){
+     lo=Math.min(lo,y);hi=Math.max(hi,y+1);
+    }
+    x++;
+   }
+   int width=x-left,height=hi-lo;
+   if(previous!=0&&left-previous>size/2)return 0;
+   previous=x;
+   if(price.length()==0){
+    if(width<size/3||width>size||height*3>width||lo<top+size/4||hi>bottom-size/4)return 0;
+    price.append('-');
+   }else if(height*3<size&&width*3<size&&lo>top+size*2/3){
+    price.append('.');
+   }else{
+    if(height*10<size*9)return 0;
+    int digit=PaidAt.digit(mask,w,left,x,lo,hi,42,10);
+    if(digit<0)return 0;
+    price.append(digit);
+   }
+  }
+  String text=price.toString();
+  return text.matches("-[0-9]{1,9}[.][0-9]{2}")?Parse.ocrAmount(text):0;
+ }
  private static int luma(int p){
   return (299*((p>>16)&255)+587*((p>>8)&255)+114*(p&255)+500)/1000;
  }

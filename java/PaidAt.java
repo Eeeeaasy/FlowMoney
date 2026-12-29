@@ -91,6 +91,9 @@ final class PaidAt {
 "1f87fc60ee0ec06c06c06e06e077fe3fe00600600e00c01cff87e0"
  };
  static int digit(boolean[] p,int w,int x,int end,int top,int bottom){
+  return digit(p,w,x,end,top,bottom,62,4);
+ }
+ static int digit(boolean[] p,int w,int x,int end,int top,int bottom,int limit,int margin){
   while(top<bottom&&!row(p,w,top,x,end))top++;
   while(bottom>top&&!row(p,w,bottom-1,x,end))bottom--;
   int h=bottom-top,b=end-x;
@@ -108,8 +111,8 @@ final class PaidAt {
   }
   int best=0;
   for(int j=1;j<10;j++)if(cost[j]<cost[best])best=j;
-  if(cost[best]>62)return -1;
-  for(int j=0;j<10;j++)if(j!=best&&cost[j]-cost[best]<4)return -1;
+  if(cost[best]>limit)return -1;
+  for(int j=0;j<10;j++)if(j!=best&&cost[j]-cost[best]<margin)return -1;
   return best;
  }
  static boolean row(boolean[] p,int w,int y,int l,int r){
